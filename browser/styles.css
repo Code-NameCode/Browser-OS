@@ -1,0 +1,492 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: #0a0b0e;
+  color: #f2f2ee;
+  overflow: hidden;
+  font-family: "Space Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  touch-action: pan-x pan-y;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.t {
+  position: fixed;
+  z-index: 2;
+  mix-blend-mode: difference;
+  color: #fff;
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: pre;
+  opacity: 0;
+  transition: opacity 0.4s, background 0.5s, border-color 0.5s, padding 0.3s, box-shadow 0.5s;
+}
+
+#kopf {
+  left: 4vw;
+  top: 4vh;
+  font-size: 12px;
+}
+
+#ort {
+  right: 4vw;
+  bottom: calc(4vh + 12px);
+  font-size: 12px;
+  text-align: right;
+}
+
+#titel {
+  left: 4vw;
+  bottom: 19vh;
+  font-size: min(9vw, 15vh);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+#satz {
+  left: 4vw;
+  bottom: 12vh;
+  font-size: 13px;
+}
+
+#satz::before {
+  content: "Webdesign — ";
+  color: #ff5a00;
+}
+
+@media (max-height: 460px) {
+  #satz {
+    bottom: 65px;
+  }
+  #titel {
+    bottom: 93px;
+  }
+}
+
+#kopf,
+#ort,
+#satz {
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+body.voll #kopf,
+body.voll #ort,
+body.voll #satz {
+  mix-blend-mode: normal;
+  color: #f2f2ee;
+  background: rgba(10, 11, 14, 0.82);
+  border-color: rgba(242, 242, 238, 0.5);
+  padding: 9px 12px;
+  box-shadow: 0 4px 0 #000, 0 4px 0 1px rgba(242, 242, 238, 0.3);
+}
+
+body.voll #kopf {
+  margin: -10px 0 0 -13px;
+}
+
+body.voll #satz {
+  margin: 0 0 -10px -13px;
+}
+
+body.voll #ort {
+  margin: 0 -13px -10px 0;
+}
+
+body.voll #titel {
+  mix-blend-mode: normal;
+  color: #f2f2ee;
+  text-shadow: 0 3px 0 #0a0b0e, 0 0 28px rgba(10, 11, 14, 0.75);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sr:focus-within {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  left: 4vw;
+  top: 4vh;
+  z-index: 9;
+  background: #f2f2ee;
+  display: flex;
+  gap: 14px;
+}
+
+.sr a {
+  color: #0a0b0e;
+  font: 12px/1.4 "JetBrains Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#bar-unten {
+  position: fixed;
+  z-index: 3;
+  left: 4vw;
+  bottom: 4vh;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#leiste {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: #f2f2ee;
+  border-radius: 6px;
+}
+
+#leiste button {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 0;
+  border-radius: 4px;
+  padding: 9px 14px;
+  background: transparent;
+  color: #0a0b0e;
+  cursor: pointer;
+}
+
+#leiste button[aria-pressed="true"] {
+  background: #0a0b0e;
+  color: #f2f2ee;
+}
+
+#sprache {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid rgba(242, 242, 238, 0.45);
+  border-radius: 6px;
+  padding: 11px 12px;
+  background: rgba(10, 11, 14, 0.85);
+  color: #f2f2ee;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+#sprache:hover {
+  border-color: #ff5a00;
+  color: #ff5a00;
+}
+
+#zurueck {
+  position: fixed;
+  z-index: 3;
+  right: 4vw;
+  top: calc(4vh - 6px);
+  width: 108px;
+  height: 60px;
+  font: inherit;
+  border: 1px solid rgba(242, 242, 238, 0.45);
+  border-radius: 9px;
+  background: linear-gradient(#23262d, #15171c);
+  color: #f2f2ee;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #000, 0 6px 0 1px rgba(242, 242, 238, 0.28);
+  transition: transform 0.14s, box-shadow 0.14s, opacity 0.4s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#zurueck.unten {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #000, 0 1px 0 1px rgba(242, 242, 238, 0.28);
+  transition-duration: 0.06s;
+}
+
+#zurueck:focus-visible {
+  outline: 2px solid #f2f2ee;
+  outline-offset: 8px;
+}
+
+#zurueck span {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#zurueck svg {
+  position: absolute;
+  right: 11px;
+  bottom: 9px;
+  width: 30px;
+  height: 20px;
+  color: #ff5a00;
+}
+
+#wahl {
+  position: fixed;
+  z-index: 3;
+  right: 4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#wahl span {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  color: rgba(242, 242, 238, 0.5);
+  padding: 12px 12px 4px 0;
+}
+
+#wahl button {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: right;
+  border: 0;
+  border-right: 2px solid rgba(242, 242, 238, 0.25);
+  padding: 8px 10px;
+  background: rgba(10, 11, 14, 0.55);
+  color: rgba(242, 242, 238, 0.7);
+  cursor: pointer;
+}
+
+#wahl button[aria-pressed="true"] {
+  color: #f2f2ee;
+  border-right-color: #ff5a00;
+}
+
+.t,
+#bar-unten,
+#zurueck,
+#wahl {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+body.offen .t,
+body.offen #bar-unten,
+body.offen #zurueck,
+body.offen #wahl {
+  opacity: 1;
+}
+
+body:not(.offen) #bar-unten,
+body:not(.offen) #zurueck,
+body:not(.offen) #wahl {
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+
+#tor {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  transition: opacity 0.5s;
+}
+
+body.offen #tor {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#wo {
+  margin: -24px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(242, 242, 238, 0.55);
+  text-align: center;
+  max-width: 90vw;
+}
+
+html.direkt #tor {
+  display: none;
+}
+
+#taste {
+  display: block;
+  width: min(58vw, 260px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0a0b0e;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#taste svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 26px rgba(255, 90, 0, 0.5));
+}
+
+#taste .kopf {
+  transition: transform 0.14s;
+}
+
+#taste.unten .kopf,
+#taste.laedt .kopf {
+  transform: translateY(10px);
+  transition-duration: 0.06s;
+}
+
+#taste:focus-visible {
+  outline: 2px solid #f2f2ee;
+  outline-offset: 10px;
+}
+
+#hinweis {
+  height: 16px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: pre;
+}
+
+.schild {
+  position: fixed;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+
+body.offen .schild.da {
+  opacity: 1;
+}
+
+.schild span {
+  background: rgba(10, 11, 14, 0.9);
+  color: #f2f2ee;
+  border: 1px solid rgba(242, 242, 238, 0.55);
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 13px;
+  line-height: 1.3;
+  max-width: 240px;
+  box-shadow: 0 3px 0 #000;
+}
+
+.schild i {
+  flex: none;
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  animation: schp 1s steps(2, jump-none) infinite;
+}
+
+.schild.l {
+  flex-direction: row-reverse;
+}
+
+.schild.l i {
+  border-right-color: #ff5a00;
+  border-left-width: 0;
+}
+
+.schild.r i {
+  border-left-color: #ff5a00;
+  border-right-width: 0;
+}
+
+.schild.d {
+  flex-direction: column;
+}
+
+.schild.d i {
+  border-top-color: #ff5a00;
+  border-bottom-width: 0;
+}
+
+.schild.o i {
+  display: none;
+}
+
+@keyframes schp {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.ziel {
+  outline: 2px solid #ff5a00;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  #leiste button {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  #ort {
+    display: none;
+  }
+  #zurueck {
+    top: calc(4vh - 14px);
+  }
+  .schild span {
+    max-width: 200px;
+  }
+  #satz::before {
+    content: "Webdesign";
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schild i {
+    animation: none;
+  }
+}

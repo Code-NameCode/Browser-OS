@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goodstuff-OS v2.6</title>
+<style>
+:root{
+  --bg:#0A0A0A; --surface:#0D0D0D; --elev:#141414; --hover:#1A1A1A;
+  --line:#262626; --accent:#10B981; --alert:#F06048; --warn:#F59E0B;
+  --txt:#F2F2F2; --txt2:#C6C6C6; --txt3:#909090; --sand:#D6C7A9;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'Inter',-apple-system,'Segoe UI',sans-serif;
+  font-size:13px; -webkit-font-smoothing:antialiased;
+  user-select:none; cursor:default;
+}
+.mono{font-family:'JetBrains Mono','SF Mono','Consolas',monospace}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:#2E2E2E;border-radius:0}
+::-webkit-scrollbar-thumb:hover{background:#3A3A3A}
+input,textarea{user-select:text}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+
+/* ---------- wallpaper ---------- */
+#desktop{position:fixed;inset:0 0 40px 0;overflow:hidden}
+#desktop.pat-grid{background-image:radial-gradient(#1C1C1C 1px,transparent 1px);background-size:24px 24px}
+#desktop.pat-scan{background:repeating-linear-gradient(0deg,#0A0A0A 0px,#0A0A0A 2px,#0D0D0D 3px)}
+#desktop.pat-solid{background:#0A0A0A}
+#desk-logo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
+#desk-logo svg{width:min(600px,72vmin);height:auto;display:block}
+
+/* ---------- boot ---------- */
+#boot{position:fixed;inset:0;background:#0A0A0A;z-index:9999;padding:60px 70px;
+  font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.9;
+  transition:opacity .35s;cursor:pointer}
+#boot.done{opacity:0;pointer-events:none}
+#boot .ok{color:var(--accent)}
+#boot .dim{color:var(--txt3)}
+#boot .w{color:var(--warn)}
+
+/* ---------- top bar ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;height:28px;background:#141414;
+  border-bottom:1px solid var(--line);display:flex;align-items:center;
+  padding:0 10px;gap:8px;z-index:5000;font-size:11px}
+.ws-btn{background:none;border:none;color:var(--txt3);padding:2px 8px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;position:relative}
+.ws-btn:hover{color:var(--txt2);background:var(--hover)}
+.ws-btn.active{color:var(--accent)}
+.ws-btn.active::after{content:'';position:absolute;bottom:0;left:8px;right:8px;height:1px;background:var(--accent)}
+#topbar-title{color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+#palette-trigger{flex:1;max-width:420px;margin:0 auto;height:19px;background:var(--hover);
+  border:1px solid var(--line);color:var(--txt3);display:flex;align-items:center;
+  gap:6px;padding:0 10px;font-size:11px;justify-content:center}
+#palette-trigger:hover{border-color:#3A3A3A;color:var(--txt2)}
+#topbar-right{display:flex;align-items:center;gap:12px;margin-left:auto;color:var(--txt2)}
+.tb-metric{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.tb-btn{background:none;border:none;color:var(--txt2);padding:2px;display:flex;align-items:center}
+.tb-btn:hover{color:var(--txt)}
+.tb-btn.off{color:var(--txt3)}
+#clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt)}
+
+/* ---------- dock ---------- */
+#dock{position:fixed;bottom:0;left:0;right:0;height:40px;background:#141414;
+  border-top:1px solid var(--line);display:flex;align-items:center;
+  justify-content:center;gap:4px;z-index:5000;padding:0 12px}
+.dock-item{position:relative;width:34px;height:30px;background:none;border:none;
+  display:flex;align-items:center;justify-content:center;color:var(--txt2);border-radius:2px}
+.dock-item:hover{background:var(--hover);color:var(--txt)}
+.dock-item .dot{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
+  width:4px;height:2px;background:var(--accent);border-radius:1px;display:none}
+.dock-item.running .dot{display:block}
+.dock-sep{width:1px;height:18px;background:var(--line);margin:0 6px}
+.dock-tip{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);
+  background:var(--elev);border:1px solid var(--line);color:var(--txt);
+  padding:3px 8px;font-size:10.5px;white-space:nowrap;display:none;z-index:6000}
+.dock-item:hover .dock-tip{display:block}
+.dock-tip .min-hint{color:var(--txt3)}
+
+/* ---------- windows ---------- */
+.win{position:absolute;background:var(--surface);border:1px solid var(--line);
+  display:flex;flex-direction:column;min-width:320px;min-height:200px;
+  box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.win.active{border-color:var(--accent)}
+.win.maximized{box-shadow:none}
+.win-title{height:28px;background:var(--elev);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;padding:0 0 0 10px;gap:8px;flex-shrink:0;cursor:default}
+.win-title .t-ico{color:var(--txt3);display:flex}
+.win.active .win-title .t-ico{color:var(--accent)}
+.win-title .t-label{font-size:11.5px;color:var(--txt2);white-space:nowrap;
+  overflow:hidden;flex:1}
+.win.active .win-title .t-label{color:var(--txt)}
+.win-btn{width:26px;height:26px;background:none;border:none;color:var(--txt3);
+  display:flex;align-items:center;justify-content:center}
+.win-btn:hover{background:var(--hover);color:var(--txt)}
+.win-btn.close:hover{color:var(--alert)}
+.win-body{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.rz{position:absolute;z-index:10}
+.rz-n{top:-3px;left:8px;right:8px;height:6px;cursor:n-resize}
+.rz-s{bottom:-3px;left:8px;right:8px;height:6px;cursor:s-resize}
+.rz-e{right:-3px;top:8px;bottom:8px;width:6px;cursor:e-resize}
+.rz-w{left:-3px;top:8px;bottom:8px;width:6px;cursor:w-resize}
+.rz-ne{top:-3px;right:-3px;width:12px;height:12px;cursor:ne-resize}
+.rz-nw{top:-3px;left:-3px;width:12px;height:12px;cursor:nw-resize}
+.rz-se{bottom:-3px;right:-3px;width:12px;height:12px;cursor:se-resize}
+.rz-sw{bottom:-3px;left:-3px;width:12px;height:12px;cursor:sw-resize}
+#snap-preview{position:absolute;border:1px solid var(--accent);background:rgba(16,185,129,.06);
+  display:none;z-index:4000;pointer-events:none}
+
+/* ---------- shared UI ---------- */
+.btn{background:var(--hover);border:1px solid var(--line);color:var(--txt2);
+  padding:4px 12px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{color:var(--txt);border-color:#3A3A3A}
+.btn.danger{color:var(--alert)}
+.btn.danger:hover{border-color:var(--alert)}
+.field{background:var(--hover);border:1px solid var(--line);color:var(--txt);
+  padding:4px 8px;font-size:12px;width:100%}
+.field:focus{outline:none;border-color:var(--accent)}
+.tag{font-size:9.5px;padding:1px 6px;border:1px solid;font-family:'JetBrains Mono',monospace}
+
+/* ---------- terminal ---------- */
+.term{flex:1;background:var(--surface);overflow-y:auto;padding:10px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65;cursor:text}
+.term .ln{white-space:pre-wrap;word-break:break-all}
+.term .p{color:var(--accent)}.term .gr{color:var(--txt2)}.term .er{color:var(--alert)}
+.term .wa{color:var(--warn)}.term .mu{color:var(--txt3)}.term .sa{color:var(--sand)}
+.term-input{display:flex;gap:0;align-items:baseline}
+.term-input input{flex:1;background:none;border:none;color:var(--txt);
+  font-family:'JetBrains Mono',monospace;font-size:12px;caret-color:var(--accent)}
+.term-input input:focus{outline:none}
+
+/* ---------- files ---------- */
+.fx-wrap{flex:1;display:flex;overflow:hidden}
+.fx-side{width:150px;border-right:1px solid var(--line);padding:8px 0;overflow-y:auto;flex-shrink:0}
+.fx-side-item{display:flex;align-items:center;gap:7px;padding:4px 12px;color:var(--txt2);
+  font-size:11.5px;cursor:pointer;border-left:2px solid transparent}
+.fx-side-item:hover{background:var(--hover);color:var(--txt)}
+.fx-side-item.active{border-left-color:var(--accent);color:var(--txt)}
+.fx-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.fx-crumb{height:30px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  padding:0 10px;gap:2px;font-family:'JetBrains Mono',monospace;font-size:11px;flex-shrink:0}
+.fx-crumb button{background:none;border:none;color:var(--txt2);font-family:inherit;font-size:11px;padding:2px 4px}
+.fx-crumb button:hover{color:var(--accent)}
+.fx-crumb .sep{color:var(--txt3)}
+.fx-tools{height:28px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  gap:4px;padding:0 8px;flex-shrink:0}
+.fx-tool{background:none;border:1px solid transparent;color:var(--txt3);padding:3px;
+  display:flex;align-items:center}
+.fx-tool:hover{color:var(--txt);border-color:var(--line);background:var(--hover)}
+.fx-body{flex:1;overflow-y:auto;padding:8px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px}
+.fx-list{display:flex;flex-direction:column;gap:1px}
+.fx-item{display:flex;align-items:center;gap:8px;padding:6px 8px;color:var(--txt2);
+  font-size:11.5px;cursor:pointer;border:1px solid transparent}
+.fx-item:hover{background:var(--hover);color:var(--txt)}
+.fx-grid .fx-item{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:12px 4px}
+.fx-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.fx-item .ic-dir{color:var(--warn)}.fx-item .ic-file{color:var(--txt3)}
+.fx-empty{color:var(--txt3);font-size:11.5px;padding:24px;text-align:center}
+
+/* ---------- editor ---------- */
+.ed-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.ed-top{height:28px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  gap:6px;padding:0 8px;flex-shrink:0;font-size:11px}
+.ed-main{flex:1;display:flex;overflow:hidden}
+.ed-gutter{width:44px;background:var(--surface);border-right:1px solid var(--line);
+  padding:8px 0;text-align:right;color:var(--txt3);font-family:'JetBrains Mono',monospace;
+  font-size:12px;line-height:1.6;overflow:hidden;flex-shrink:0}
+.ed-gutter div{padding-right:10px}
+.ed-src{flex:1;position:relative;overflow:hidden}
+.ed-ta{position:absolute;inset:0;width:100%;height:100%;background:var(--surface);
+  border:none;color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:12px;
+  line-height:1.6;padding:8px 12px;resize:none;white-space:pre;overflow:auto}
+.ed-ta:focus{outline:none}
+.ed-md{flex:1;overflow-y:auto;padding:16px 20px;border-left:1px solid var(--line);font-size:13px;line-height:1.7;user-select:text}
+.ed-md h1,.ed-md h2,.ed-md h3{color:var(--txt);margin:14px 0 8px;font-weight:600}
+.ed-md h1{font-size:20px}.ed-md h2{font-size:16px}.ed-md h3{font-size:14px}
+.ed-md p{color:var(--txt2);margin:6px 0}.ed-md code{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.ed-md pre{background:var(--hover);border:1px solid var(--line);padding:10px;margin:8px 0;overflow-x:auto}
+.ed-md pre code{color:var(--sand)}
+.ed-md ul{color:var(--txt2);padding-left:20px;margin:6px 0}
+.ed-md strong{color:var(--txt)}
+.ed-md blockquote{border-left:2px solid var(--accent);padding-left:10px;color:var(--txt3);margin:8px 0}
+.ed-md a{color:var(--accent)}
+.ed-status{height:24px;border-top:1px solid var(--line);display:flex;align-items:center;
+  padding:0 10px;gap:14px;color:var(--txt3);font-size:10.5px;font-family:'JetBrains Mono',monospace;flex-shrink:0}
+.ed-status .saved{color:var(--accent)}
+
+/* ---------- sysmon ---------- */
+.sm-wrap{flex:1;overflow-y:auto;padding:14px}
+.sm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sm-card{border:1px solid var(--line);background:var(--surface);padding:10px}
+.sm-card h4{font-size:10.5px;color:var(--txt3);font-weight:500;letter-spacing:.08em;
+  text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.sm-legend{margin-left:auto;display:flex;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px}
+.sm-proc{border:1px solid var(--line);margin-top:12px}
+.sm-proc table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sm-proc th{text-align:left;color:var(--txt3);font-weight:500;padding:6px 10px;
+  border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.06em}
+.sm-proc td{padding:5px 10px;color:var(--txt2);border-bottom:1px solid #1A1A1A}
+.sm-proc tr:hover td{background:var(--hover);color:var(--txt)}
+.kill-btn{background:none;border:1px solid var(--line);color:var(--alert);padding:1px 8px;font-size:10px;font-family:'JetBrains Mono',monospace}
+.kill-btn:hover{border-color:var(--alert)}
+.sm-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.sm-stat{display:flex;flex-direction:column;gap:2px;font-family:'JetBrains Mono',monospace;font-size:11px}
+.sm-stat .k{color:var(--txt3);font-size:10px}.sm-stat .v{color:var(--txt)}
+
+/* ---------- tasks ---------- */
+.kb-wrap{flex:1;display:flex;overflow:hidden;padding:10px;gap:10px}
+.kb-col{flex:1;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.kb-head{padding:8px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.kb-head .t{font-size:10.5px;letter-spacing:.1em;font-weight:600}
+.kb-head .c{color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.kb-cards{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:60px}
+.kb-card{background:var(--hover);border:1px solid var(--line);padding:8px;font-size:12px;
+  color:var(--txt);cursor:grab;position:relative}
+.kb-card:hover{border-color:#3A3A3A}
+.kb-card.dragging{opacity:.4}
+.kb-card .x{position:absolute;top:4px;right:4px;background:none;border:none;color:var(--txt3);
+  padding:2px;display:none;line-height:0}
+.kb-card:hover .x{display:block}.kb-card .x:hover{color:var(--alert)}
+.kb-add{border:none;background:none;border-top:1px solid var(--line);color:var(--txt3);
+  padding:7px;font-size:11px;text-align:left;width:100%;flex-shrink:0}
+.kb-add:hover{color:var(--accent)}
+.kb-addform{display:flex;border-top:1px solid var(--line);flex-shrink:0}
+.kb-addform input{background:var(--hover);border:none;color:var(--txt);padding:7px 8px;
+  font-size:11.5px;width:100%}.kb-addform input:focus{outline:none}
+
+/* ---------- config ---------- */
+.cf-wrap{flex:1;overflow-y:auto;padding:16px;max-width:560px}
+.cf-sec{margin-bottom:20px}
+.cf-sec h4{font-size:10.5px;color:var(--txt3);letter-spacing:.08em;text-transform:uppercase;
+  font-weight:500;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cf-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;font-size:12.5px;color:var(--txt2)}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{background:var(--surface);border:none;border-right:1px solid var(--line);
+  color:var(--txt2);padding:4px 12px;font-size:11px}
+.seg button:last-child{border-right:none}
+.seg button:hover{color:var(--txt)}
+.seg button.on{background:var(--hover);color:var(--accent)}
+.swatches{display:flex;gap:8px}
+.swatch{width:26px;height:26px;border:1px solid var(--line);background:none;padding:2px;display:flex}
+.swatch i{flex:1;display:block}
+.swatch.on{border-color:var(--txt)}
+
+/* ---------- ai chat ---------- */
+.chat-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{max-width:80%;display:flex;flex-direction:column;gap:2px}
+.chat-msg.user{align-self:flex-end;align-items:flex-end}
+.chat-msg.bot{align-self:flex-start}
+.chat-tag{font-size:9.5px;font-family:'JetBrains Mono',monospace;color:var(--txt3);letter-spacing:.06em}
+.chat-msg.bot .chat-tag{color:var(--accent)}
+.chat-txt{border:1px solid var(--line);background:var(--hover);padding:7px 10px;font-size:12px;line-height:1.55;color:var(--txt);user-select:text}
+.chat-msg.bot .chat-txt{background:var(--surface)}
+.chat-txt code{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:11px}
+.chat-txt b{color:var(--sand);font-weight:500}
+.chat-row{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);flex-shrink:0}
+.chat-in{flex:1;background:var(--hover);border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:12px}
+.chat-in:focus{outline:none;border-color:var(--accent)}
+.chat-send{background:var(--elev);border:1px solid var(--line);color:var(--accent);padding:0 14px;font-size:12px}
+.chat-send:hover{border-color:var(--accent)}
+
+/* ---------- browser ---------- */
+.br-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.br-bar{height:32px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;padding:0 6px;flex-shrink:0;background:var(--elev)}
+.br-b{background:none;border:1px solid transparent;color:var(--txt2);padding:4px 6px;display:flex;align-items:center}
+.br-b:hover{color:var(--txt);border-color:var(--line);background:var(--hover)}
+.br-b:disabled{color:var(--txt3);cursor:default;background:none;border-color:transparent}
+.br-url{flex:1;min-width:0;background:var(--hover);border:1px solid var(--line);color:var(--txt);padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.br-url:focus{outline:none;border-color:var(--accent)}
+.br-marks{height:26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:2px;padding:0 6px;flex-shrink:0;overflow-x:auto}
+.br-mark{background:none;border:none;color:var(--txt3);font-size:10.5px;padding:3px 8px;white-space:nowrap;flex-shrink:0}
+.br-mark:hover{color:var(--accent);background:var(--hover)}
+.br-frame{flex:1;width:100%;border:none;background:var(--surface)}
+.br-note{height:20px;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 10px;color:var(--txt3);font-size:10px;flex-shrink:0;font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden}
+
+/* ---------- calc ---------- */
+.calc{flex:1;display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.calc-disp{padding:14px 14px 10px;border-bottom:1px solid var(--line);text-align:right;flex-shrink:0}
+.calc-expr{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt3);min-height:14px;white-space:nowrap;overflow:hidden}
+.calc-res{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:500;color:var(--accent);margin-top:2px;white-space:nowrap;overflow:hidden}
+.calc-pad{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;padding:1px;background:var(--line)}
+.calc-btn{background:var(--surface);border:none;color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:15px}
+.calc-btn:hover{background:var(--hover)}
+.calc-btn:active{background:#1A1A1A;color:var(--accent)}
+.calc-btn.op{color:var(--accent)}
+.calc-btn.eq{background:var(--elev);color:var(--accent);font-weight:500}
+
+/* ---------- palette ---------- */
+#palette-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;display:none}
+#palette-overlay.open{display:block}
+#palette{position:fixed;top:15%;left:50%;transform:translateX(-50%);width:480px;max-width:92vw;
+  background:var(--elev);border:1px solid var(--line);z-index:8001;display:none;flex-direction:column;
+  box-shadow:0 16px 50px rgba(0,0,0,.7)}
+#palette.open{display:flex}
+#palette input{background:var(--surface);border:none;border-bottom:1px solid var(--line);
+  color:var(--txt);padding:12px 14px;font-size:13.5px;width:100%}
+#palette input:focus{outline:none}
+.pal-list{max-height:300px;overflow-y:auto;padding:4px}
+.pal-item{display:flex;align-items:center;gap:10px;padding:8px 10px;color:var(--txt2);
+  font-size:12.5px;cursor:pointer}
+.pal-item .ic{color:var(--txt3);display:flex;width:16px;justify-content:center}
+.pal-item.sel,.pal-item:hover{background:var(--hover);color:var(--txt)}
+.pal-item.sel .ic{color:var(--accent)}
+.pal-item .hint{margin-left:auto;color:var(--txt3);font-size:10px;font-family:'JetBrains Mono',monospace}
+.pal-empty{padding:16px;color:var(--txt3);font-size:12px;text-align:center}
+.pal-foot{border-top:1px solid var(--line);padding:6px 12px;display:flex;gap:14px;color:var(--txt3);font-size:10px}
+
+/* ---------- context menu ---------- */
+#ctx-menu{position:fixed;background:var(--elev);border:1px solid var(--line);z-index:9000;
+  min-width:190px;padding:4px 0;display:none;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#ctx-menu.open{display:block}
+.ctx-item{display:flex;align-items:center;gap:10px;padding:6px 14px;color:var(--txt2);
+  font-size:12px;cursor:pointer}
+.ctx-item:hover{background:var(--hover);color:var(--txt)}
+.ctx-item .ic{color:var(--txt3);width:16px;display:flex}
+.ctx-item:hover .ic{color:var(--accent)}
+.ctx-item .ks{margin-left:auto;color:var(--txt3);font-size:10px;font-family:'JetBrains Mono',monospace}
+.ctx-sep{height:1px;background:var(--line);margin:4px 0}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;bottom:50px;right:14px;z-index:9500;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--elev);border:1px solid var(--line);border-left:2px solid var(--accent);
+  padding:8px 14px;font-size:12px;color:var(--txt);animation:tin .18s ease;max-width:300px}
+.toast.warn{border-left-color:var(--warn)}.toast.err{border-left-color:var(--alert)}
+@keyframes tin{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="desktop" class="pat-grid">
+  <div id="desk-logo" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 84 84">
+      <style>
+        @keyframes pulse{0%,to{opacity:.45}50%{opacity:1}}@keyframes breathe{0%,to{opacity:.15}50%{opacity:.85}}.c{stop-color:#000}@media (prefers-color-scheme:dark){.c{stop-color:#fff}}.glow{fill:none;stroke:#00a86b;animation:pulse 3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.glow{animation:none;opacity:.6}}
+      </style>
+      <defs>
+        <linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="80">
+          <stop offset="0" class="c" stop-opacity=".04"/>
+          <stop offset="1" class="c" stop-opacity=".006"/>
+        </linearGradient>
+        <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="80">
+          <stop offset="0" stop-color="#fff"/>
+          <stop offset="1"/>
+        </linearGradient>
+        <filter id="soft" filterUnits="userSpaceOnUse" x="0" y="4" width="84" height="84" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation=".7"/>
+        </filter>
+        <filter id="halo" filterUnits="userSpaceOnUse" x="0" y="4" width="84" height="84" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="2"/>
+        </filter>
+        <mask id="fade-mask" maskUnits="userSpaceOnUse" x="0" y="4" width="84" height="84">
+          <path fill="#fff" d="M0 4h84v84H0z"/>
+          <path fill="url(#fade)" d="M0 46h84v34H0z"/>
+        </mask>
+        <g id="shape">
+          <path d="M42 12C22 12 8 26 8 46s14 34 34 34c16 0 28-10 32-24H58c-3 8-9 12-16 12-12 0-20-8-20-22s8-22 20-22c8 0 14 4 16 12h16c-4-14-16-24-32-24"/>
+          <rect x="48" y="40" width="28" height="12" rx="3"/>
+        </g>
+      </defs>
+      <g mask="url(#fade-mask)">
+        <use href="#shape" class="glow" stroke-width="2.4" filter="url(#halo)" style="animation-name:breathe"/>
+        <use href="#shape" class="glow" filter="url(#soft)"/>
+        <use href="#shape" fill="url(#f)" stroke="#00a86b" stroke-width=".2"/>
+      </g>
+    </svg>
+  </div>
+</div>
+<div id="boot" title="Click to skip"></div>
+<div id="snap-preview"></div>
+<div id="windows"></div>
+
+<!-- top bar -->
+<div id="topbar">
+  <div style="display:flex;gap:2px" id="ws-switcher"></div>
+  <span id="topbar-title">Goodstuff-OS v2.6</span>
+  <button id="palette-trigger">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <span>Search apps &amp; commands</span>
+    <span class="mono" style="margin-left:8px;border:1px solid var(--line);padding:0 4px;font-size:9.5px">Ctrl K</span>
+  </button>
+  <div id="topbar-right">
+    <div class="tb-metric"><span style="color:var(--accent)">CPU</span><canvas id="cpu-spark" width="60" height="16"></canvas><span id="cpu-val" style="color:var(--txt3)">0%</span></div>
+    <div class="tb-metric"><span style="color:var(--warn)">RAM</span><canvas id="ram-spark" width="60" height="16"></canvas><span id="ram-val" style="color:var(--txt3)">0%</span></div>
+    <button class="tb-btn" id="net-btn" title="Network: goodstuff-link connected">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/></svg>
+    </button>
+    <button class="tb-btn" id="audio-btn" title="Toggle audio">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+    </button>
+    <span id="clock" title="Local time">00:00:00</span>
+  </div>
+</div>
+
+<!-- dock -->
+<div id="dock"></div>
+
+<div id="ctx-menu"></div>
+<div id="palette-overlay"></div>
+
+<script>
+'use strict';
+/* ============ utilities ============ */
+const $=s=>document.querySelector(s);
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function toast(msg,type){const t=el('div','toast'+(type?' '+type:''),esc(msg));$('#toasts').appendChild(t);setTimeout(()=>t.remove(),2600);}
+
+/* ============ persisted state ============ */
+const State={
+  data:{vfs:null,tasks:null,settings:{wallpaper:'grid',accent:'emerald',audio:true},workspace:0},
+  load(){try{const raw=localStorage.getItem('aetheros_v26');if(raw)this.data={...this.data,...JSON.parse(raw)};}catch(e){}
+    if(!this.data.vfs)this.seedVFS();
+    if(!this.data.tasks)this.seedTasks();
+    if(!this.data.settings)this.data.settings={wallpaper:'grid',accent:'emerald',audio:true};},
+  save(){try{localStorage.setItem('aetheros_v26',JSON.stringify(this.data));}catch(e){toast('Storage write failed','err');}},
+  reset(){localStorage.removeItem('aetheros_v26');location.reload();},
+  seedVFS(){this.data.vfs={
+    'type':'dir','children':{
+      'home':{'type':'dir','children':{
+        'guest':{'type':'dir','children':{
+          'Documents':{'type':'dir','children':{
+            'welcome.md':{'type':'file','content':'# Welcome to Goodstuff-OS\n\nA flat, terminal-inspired desktop environment running entirely in your browser.\n\n## Getting started\n- Open the **Terminal** and run `help`\n- Try `neofetch` for system info\n- Press **Ctrl+K** for the command palette\n- **Alt+T** tiles all windows\n\n> Everything you create here persists in localStorage.\n'},
+            'checklist.txt':{'type':'file','content':'Goodstuff-OS checklist\n===================\n[x] Boot sequence\n[x] Window manager\n[ ] Conquer the galaxy\n'}}},
+          'Projects':{'type':'dir','children':{
+            'hello.js':{'type':'file','content':'// hello.js — runs nowhere, means everything\nfunction greet(name) {\n  const msg = `hello, ${name}`;\n  console.log(msg); // emerald on charcoal\n  return msg;\n}\n\ngreet("goodstuff");\n'},
+            'notes.md':{'type':'file','content':'# Project Notes\n\n- window manager: **done**\n- virtual fs: **done**\n- matrix mode: `optional but cool`\n'}}},
+          'Notes':{'type':'dir','children':{
+            'scratch.txt':{'type':'file','content':'random thoughts:\n- the dock dots are 2px tall\n- emerald #10B981 is the only accent that matters\n- maybe coral for alerts\n'}}},
+          'Trash':{'type':'dir','children':{}}
+        }}
+      }}
+    }
+  };},
+  seedTasks(){this.data.tasks={
+    todo:[{id:1,text:'Explore the command palette (Ctrl+K)'},{id:2,text:'Try matrix mode in the Terminal'}],
+    inprog:[{id:3,text:'Read /home/guest/Documents/welcome.md'}],
+    done:[{id:4,text:'Complete boot sequence'}]
+  };}
+};
+
+/* ============ virtual filesystem ============ */
+const VFS={
+  listeners:[],
+  onChange(fn){this.listeners.push(fn);},
+  emit(){State.save();this.listeners.forEach(f=>{try{f();}catch(e){}});},
+  normalize(path){
+    const abs=path.startsWith('/');
+    const parts=(abs?path:this.cwd+'/'+path).split('/');
+    const out=[];
+    for(const p of parts){if(!p||p==='.')continue;if(p==='..')out.pop();else out.push(p);}
+    return '/'+out.join('/');
+  },
+  cwd:'/home/guest',
+  node(path){
+    const n=this.normalize(path);if(n==='/')return State.data.vfs;
+    let cur=State.data.vfs;
+    for(const p of n.slice(1).split('/')){
+      if(!cur||cur.type!=='dir'||!cur.children[p])return null;
+      cur=cur.children[p];
+    }
+    return cur;
+  },
+  parentOf(path){const n=this.normalize(path);const i=n.lastIndexOf('/');return i<=0?'/':n.slice(0,i);},
+  baseName(path){const n=this.normalize(path);return n==='/'?'/':n.slice(n.lastIndexOf('/')+1);},
+  ls(path){const nd=this.node(path);if(!nd||nd.type!=='dir')return null;
+    return Object.entries(nd.children).map(([name,n])=>({name,type:n.type})).sort((a,b)=>{if(a.type!==b.type)return a.type==='dir'?-1:1;return a.name.localeCompare(b.name);});},
+  mkdir(path){const p=this.parentOf(path),b=this.baseName(path);const par=this.node(p);
+    if(!par||par.type!=='dir')return 'no such directory: '+p;
+    if(par.children[b])return 'already exists: '+b;
+    par.children[b]={type:'dir',children:{}};this.emit();return null;},
+  writeFile(path,content){const p=this.parentOf(path),b=this.baseName(path);const par=this.node(p);
+    if(!par||par.type!=='dir')return 'no such directory: '+p;
+    const ex=par.children[b];
+    if(ex&&ex.type==='dir')return 'is a directory: '+b;
+    par.children[b]={type:'file',content:content};this.emit();return null;},
+  readFile(path){const nd=this.node(path);if(!nd)return null;if(nd.type==='dir')return null;return nd.content;},
+  rm(path,{recursive=false,toTrash=true}={}){
+    const p=this.parentOf(path),b=this.baseName(path);const par=this.node(p);
+    if(!par||!par.children[b])return 'no such file or directory: '+path;
+    if(par.children[b].type==='dir'&&!recursive)return 'is a directory (use rm -r): '+path;
+    if(toTrash){const trash=this.node('/home/guest/Trash');
+      let name=b;let i=1;while(trash.children[name]){name=b+'.'+(i++);}
+      trash.children[name]=par.children[b];}
+    delete par.children[b];this.emit();return null;},
+  rename(path,newName){
+    if(/[\/]/.test(newName))return 'invalid name';
+    const p=this.parentOf(path),b=this.baseName(path);const par=this.node(p);
+    if(!par||!par.children[b])return 'not found: '+path;
+    if(par.children[newName])return 'already exists: '+newName;
+    par.children[newName]=par.children[b];delete par.children[b];this.emit();return null;},
+  resolveIn(dir,name){return this.normalize(dir+'/'+name);}
+};
+
+/* ============ settings ============ */
+const ACCENTS={emerald:'#10B981',coral:'#F06048',amber:'#F59E0B'};
+function applySettings(){
+  const s=State.data.settings;
+  const d=$('#desktop');d.className='pat-'+({grid:'grid',scan:'scan',solid:'solid'}[s.wallpaper]||'grid');
+  document.documentElement.style.setProperty('--accent',ACCENTS[s.accent]||ACCENTS.emerald);
+}
+function setSetting(k,v){State.data.settings[k]=v;State.save();applySettings();refreshConfigWindows();}
+</script>
+<script>
+'use strict';
+/* ============ window manager ============ */
+const WM={
+  wins:new Map(), zTop:100, activeId:null, seq:0, workspace:0,
+  workspaces:[[],[],[]], // win ids per workspace
+  bounds(){const w=window.innerWidth,h=window.innerHeight-40-28;return{w,h};},
+  open(appId){
+    const existing=[...this.wins.values()].find(w=>w.app===appId&&w.workspace===this.workspace);
+    if(existing){this.restore(existing.id);return existing;}
+    const app=Apps[appId];
+    const id='w'+(++this.seq);
+    const b=this.bounds();
+    const defW=Math.min(app.w||720,b.w-40),defH=Math.min(app.h||460,b.h-40);
+    const nOpen=this.wins.size;
+    const x=Math.max(8,Math.min(80+nOpen*28,b.w-defW-8));
+    const y=Math.max(8,Math.min(60+nOpen*24,b.h-defH-8));
+    const win={id,app:appId,title:app.title,el:null,x,y,w:defW,h:defH,min:false,max:false,workspace:this.workspace,prev:null};
+    const d=el('div','win');
+    d.style.cssText=`left:${x}px;top:${y}px;width:${defW}px;height:${defH}px;z-index:${++this.zTop}`;
+    d.innerHTML=`
+      <div class="win-title">
+        <span class="t-ico">${app.icon}</span>
+        <span class="t-label">${esc(app.title)}</span>
+        <button class="win-btn min" title="Minimize"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14"/></svg></button>
+        <button class="win-btn max" title="Maximize"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="14" height="14"/></svg></button>
+        <button class="win-btn close" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="win-body"></div>
+      ${['n','s','e','w','ne','nw','se','sw'].map(d2=>`<div class="rz rz-${d2}" data-dir="${d2}"></div>`).join('')}`;
+    $('#windows').appendChild(d);
+    win.el=d;
+    app.mount(d.querySelector('.win-body'),win);
+    this.wins.set(id,win);
+    // titlebar buttons
+    d.querySelector('.min').onclick=e=>{e.stopPropagation();this.minimize(id);};
+    d.querySelector('.max').onclick=e=>{e.stopPropagation();this.toggleMax(id);};
+    d.querySelector('.close').onclick=e=>{e.stopPropagation();this.close(id);};
+    d.querySelector('.win-title').addEventListener('dblclick',()=>this.toggleMax(id));
+    d.addEventListener('mousedown',()=>this.focus(id),true);
+    this.makeDraggable(win,d);
+    this.makeResizable(win,d);
+    this.workspaces[this.workspace].push(id);
+    this.focus(id);
+    Dock.render();SysMon.refreshIfOpen();
+    return win;
+  },
+  focus(id){const w=this.wins.get(id);if(!w)return;
+    if(this.activeId===id&&!w.min)return;
+    this.activeId=id;
+    for(const[i,win]of this.wins){win.el.classList.toggle('active',i===id);}
+    w.el.style.zIndex=++this.zTop;
+    $('#topbar-title').textContent=w.title;
+    Dock.render();
+  },
+  close(id){const w=this.wins.get(id);if(!w)return;
+    if(w.onClose&&w.onClose()===false)return;
+    w.el.remove();this.wins.delete(id);
+    const arr=this.workspaces[w.workspace];const i=arr.indexOf(id);if(i>-1)arr.splice(i,1);
+    if(this.activeId===id){
+      const rest=[...this.wins.values()].filter(x=>x.workspace===this.workspace&&!x.min);
+      this.activeId=null;
+      if(rest.length)this.focus(rest[rest.length-1].id);
+      else $('#topbar-title').textContent='Goodstuff-OS v2.6';
+    }
+    Dock.render();SysMon.refreshIfOpen();},
+  minimize(id){const w=this.wins.get(id);if(!w)return;w.min=true;w.el.style.display='none';
+    if(this.activeId===id){this.activeId=null;$('#topbar-title').textContent='Goodstuff-OS v2.6';
+      const rest=[...this.wins.values()].filter(x=>x.workspace===this.workspace&&!x.min);
+      if(rest.length)this.focus(rest[rest.length-1].id);}
+    Dock.render();},
+  restore(id){const w=this.wins.get(id);if(!w)return;
+    if(w.workspace!==this.workspace){this.switchWS(w.workspace);}
+    w.min=false;w.el.style.display='flex';this.focus(id);},
+  toggleMax(id){const w=this.wins.get(id);if(!w)return;
+    const{w:bw,h:bh}=this.bounds();
+    if(w.max){Object.assign(w,w.prev);w.max=false;w.el.classList.remove('maximized');}
+    else{w.prev={x:w.x,y:w.y,w:w.w,h:w.h};w.max=true;w.el.classList.add('maximized');
+      Object.assign(w,{x:0,y:0,w:bw,h:bh});}
+    this.applyGeom(w);this.focus(id);},
+  applyGeom(w){const s=w.el.style;s.left=w.x+'px';s.top=w.y+'px';s.width=w.w+'px';s.height=w.h+'px';
+    if(w.onResize)w.onResize();},
+  makeDraggable(win,d){
+    const tb=d.querySelector('.win-title');
+    tb.addEventListener('mousedown',e=>{
+      if(e.target.closest('.win-btn'))return;
+      e.preventDefault();
+      const{w:bw,h:bh}=this.bounds();
+      let sx=e.clientX,sy=e.clientY,ox=win.x,oy=win.y,wasMax=win.max;
+      let snap=null;
+      const mv=ev=>{
+        const dx=ev.clientX-sx,dy=ev.clientY-sy;
+        if(wasMax){if(Math.abs(dx)+Math.abs(dy)<18)return;
+          // un-maximize proportionally under cursor
+          const px=(ev.clientX-0)/Math.max(1,bw);Object.assign(win,win.prev);win.max=false;d.classList.remove('maximized');
+          win.x=Math.round(px*win.w/2+ev.clientX-win.w/2);win.y=Math.max(0,ev.clientY-14);ox=win.x;oy=win.y;sx=ev.clientX;sy=ev.clientY;wasMax=false;
+          this.applyGeom(win);return;}
+        win.x=ox+dx;win.y=Math.max(0,oy+dy);this.applyGeom(win);
+        // snap zones
+        const sp=$('#snap-preview');
+        if(ev.clientX<=6)snap={l:0};else if(ev.clientX>=window.innerWidth-6)snap={r:0};else snap=null;
+        if(snap){sp.style.display='block';
+          if('l'in snap){sp.style.left='0px';sp.style.top='28px';sp.style.width=(bw/2)+'px';sp.style.height=bh+'px';}
+          else{sp.style.left=(bw/2)+'px';sp.style.top='28px';sp.style.width=(bw/2)+'px';sp.style.height=bh+'px';}}
+        else sp.style.display='none';
+      };
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);
+        $('#snap-preview').style.display='none';
+        if(snap){const half=Math.floor(this.bounds().w/2);
+          win.prev={x:win.x,y:win.y,w:win.w,h:win.h};
+          win.x=('l'in snap)?0:half;win.y=0;win.w=half;win.h=this.bounds().h;
+          this.applyGeom(win);}
+      };
+      document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+    });
+  },
+  makeResizable(win,d){
+    d.querySelectorAll('.rz').forEach(h=>{
+      h.addEventListener('mousedown',e=>{
+        e.preventDefault();e.stopPropagation();
+        if(win.max)return;
+        const dir=h.dataset.dir;
+        const sx=e.clientX,sy=e.clientY,o={...win};
+        const mv=ev=>{
+          const dx=ev.clientX-sx,dy=ev.clientY-sy;
+          if(dir.includes('e'))win.w=Math.max(320,o.w+dx);
+          if(dir.includes('s'))win.h=Math.max(200,o.h+dy);
+          if(dir.includes('w')){const nw=Math.max(320,o.w-dx);win.x=o.x+(o.w-nw);win.w=nw;}
+          if(dir.includes('n')){const nh=Math.max(200,o.h-dy);win.y=Math.max(0,o.y+(o.h-nh));win.h=nh;}
+          this.applyGeom(win);
+        };
+        const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);};
+        document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+      });
+    });
+  },
+  switchWS(i){
+    this.workspace=i;State.data.workspace=i;State.save();
+    for(const[id,w]of this.wins){
+      const show=w.workspace===i&&!w.min;
+      w.el.style.display=show?'flex':'none';
+    }
+    this.activeId=null;
+    const rest=[...this.wins.values()].filter(x=>x.workspace===i&&!x.min);
+    if(rest.length)this.focus(rest[rest.length-1].id);
+    else $('#topbar-title').textContent='Goodstuff-OS v2.6 — workspace '+String(i+1).padStart(2,'0');
+    Topbar.renderWS();Dock.render();SysMon.refreshIfOpen();
+  },
+  tile(){
+    const open=[...this.wins.values()].filter(w=>w.workspace===this.workspace);
+    if(!open.length){toast('Nothing to tile','warn');return;}
+    const{w:bw,h:bh}=this.bounds();
+    const n=open.length;
+    const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+    open.forEach((w,i)=>{
+      if(!w.prev)w.prev={x:w.x,y:w.y,w:w.w,h:w.h};
+      const c=i%cols,r=Math.floor(i/cols);
+      const cw=Math.floor(bw/cols),ch=Math.floor(bh/rows);
+      const lastRowCols=(r===rows-1)?(n-cols*r):cols;
+      const rowCols=lastRowCols||cols;
+      const cwR=r===rows-1?Math.floor(bw/rowCols):cw;
+      Object.assign(w,{x:c*cwR,y:r*Math.floor(bh/rows),w:cwR,h:Math.floor(bh/rows),max:false});
+      w.el.classList.remove('maximized');
+      this.applyGeom(w);
+    });
+    toast('Tiled '+n+' window'+(n>1?'s':''));
+  },
+  closeAll(){for(const id of[...this.wins.keys()])this.close(id);}
+};
+</script>
+<script>
+'use strict';
+/* ============ topbar ============ */
+const Topbar={
+  renderWS(){const c=$('#ws-switcher');c.innerHTML='';
+    for(let i=0;i<3;i++){const b=el('button','ws-btn'+(WM.workspace===i?' active':''));b.textContent=String(i+1).padStart(2,'0');
+      b.title='Workspace '+(i+1);b.onclick=()=>WM.switchWS(i);c.appendChild(b);}},
+  tickClock(){const d=new Date();
+    const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const t=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    $('#clock').textContent=`${days[d.getDay()]} ${months[d.getMonth()]} ${String(d.getDate()).padStart(2,'0')}  ${t}`;
+    $('#clock').title=d.toLocaleString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});},
+};
+
+/* ============ dock ============ */
+const Dock={
+  render(){const c=$('#dock');c.innerHTML='';
+    for(const[id,app]of Object.entries(Apps)){
+      const running=[...WM.wins.values()].find(w=>w.app===id);
+      const b=el('button','dock-item'+(running?' running':''));
+      b.innerHTML=`${app.icon}<span class="dot"></span>
+        <span class="dock-tip">${esc(app.title)}${running?(running.min?' <span class="min-hint">(minimized)</span>':' <span class="min-hint">(open)</span>'):''}</span>`;
+      b.onclick=()=>{if(!running)WM.open(id);
+        else if(running.min||WM.activeId!==running.id)WM.restore(running.id);
+        else WM.minimize(running.id);};
+      c.appendChild(b);}
+    const sep=el('div','dock-sep');c.appendChild(sep);
+    const t=el('button','dock-item');
+    t.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg><span class="dock-tip">Tile windows <span class="min-hint">Alt+T</span></span>`;
+    t.onclick=()=>WM.tile();c.appendChild(t);
+  }
+};
+
+/* ============ context menu ============ */
+const Ctx={
+  open(x,y,items){const m=$('#ctx-menu');
+    if(!items)items=[
+      {label:'New File',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>',fn:()=>this.newFile()},
+      {label:'New Folder',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M12 11v6M9 14h6"/></svg>',fn:()=>{const n=prompt('Folder name:','New Folder');if(!n)return;const err=VFS.mkdir(VFS.resolveIn('/home/guest',n));err?toast(err,'err'):toast('Created /home/guest/'+n);}},
+      {label:'Open Terminal Here',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="m6 8 4 4-4 4M12 16h6"/></svg>',fn:()=>WM.open('terminal')},
+      {sep:true},
+      {label:'Tile Windows',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>',ks:'Alt+T',fn:()=>WM.tile()},
+      {label:'Change Wallpaper',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4-8 8"/></svg>',fn:()=>{const order=['grid','scan','solid'];const i=order.indexOf(State.data.settings.wallpaper);setSetting('wallpaper',order[(i+1)%3]);toast('Wallpaper: '+State.data.settings.wallpaper);}},
+      {label:'Settings',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',fn:()=>WM.open('config')},
+      {sep:true},
+      {label:'About Goodstuff-OS',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/></svg>',fn:()=>toast('Goodstuff-OS v2.6 · host: goodstuff · user: guest · gs-comp compositor')},
+    ];
+    m.innerHTML='';
+    for(const it of items){
+      if(it.sep){m.appendChild(el('div','ctx-sep'));continue;}
+      const d=el('div','ctx-item',`<span class="ic">${it.icon}</span><span>${it.label}</span>${it.ks?`<span class="ks">${it.ks}</span>`:''}`);
+      d.onclick=()=>{Ctx.close();it.fn();};m.appendChild(d);}
+    m.classList.add('open');
+    m.style.left=Math.min(x,window.innerWidth-m.offsetWidth-6)+'px';
+    m.style.top=Math.min(y,window.innerHeight-m.offsetHeight-6)+'px';},
+  close(){$('#ctx-menu').classList.remove('open');},
+  newFile(){
+    const name=prompt('File name:','untitled.txt');if(!name)return;
+    const err=VFS.writeFile(VFS.resolveIn('/home/guest',name),'');
+    if(err)toast(err,'err');else toast('Created /home/guest/'+name);
+  }
+};
+
+/* ============ command palette ============ */
+const Palette={
+  sel:0, items:[],
+  actions(){
+    const acts=[];
+    for(const[id,app]of Object.entries(Apps))acts.push({label:'Open '+app.title,icon:app.icon,fn:()=>WM.open(id),hint:'app'});
+    acts.push(
+      {label:'Tile all windows',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>',fn:()=>WM.tile(),hint:'Alt+T'},
+      {label:'Close all windows',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6 6 18"/></svg>',fn:()=>WM.closeAll(),hint:'cmd'},
+      {label:'Workspace 01',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/></svg>',fn:()=>WM.switchWS(0),hint:'Alt+1'},
+      {label:'Workspace 02',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/></svg>',fn:()=>WM.switchWS(1),hint:'Alt+2'},
+      {label:'Workspace 03',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/></svg>',fn:()=>WM.switchWS(2),hint:'Alt+3'},
+      {label:'Accent: Emerald',icon:'<span style="color:#10B981">■</span>',fn:()=>setSetting('accent','emerald'),hint:'theme'},
+      {label:'Accent: Coral',icon:'<span style="color:#F06048">■</span>',fn:()=>setSetting('accent','coral'),hint:'theme'},
+      {label:'Accent: Amber',icon:'<span style="color:#F59E0B">■</span>',fn:()=>setSetting('accent','amber'),hint:'theme'},
+      {label:'Wallpaper: Dotted Grid',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/></svg>',fn:()=>setSetting('wallpaper','grid'),hint:'theme'},
+      {label:'Wallpaper: Scanlines',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg>',fn:()=>setSetting('wallpaper','scan'),hint:'theme'},
+      {label:'Wallpaper: Solid',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="3" y="3" width="18" height="18" fill="currentColor" opacity=".3"/></svg>',fn:()=>setSetting('wallpaper','solid'),hint:'theme'},
+      {label:'Factory Reset OS',icon:'<span style="color:var(--alert)">■</span>',fn:()=>{if(confirm('Factory reset? All localStorage data will be erased.'))State.reset();},hint:'danger'}
+    );
+    return acts;
+  },
+  open(){this.render('');$('#palette').classList.add('open');$('#palette-overlay').classList.add('open');
+    const inp=$('#palette input');inp.value='';inp.focus();},
+  close(){$('#palette').classList.remove('open');$('#palette-overlay').classList.remove('open');},
+  render(q){
+    const all=this.actions();q=q.toLowerCase();
+    this.items=q?all.filter(a=>a.label.toLowerCase().includes(q)):all;
+    this.sel=0;
+    const list=$('.pal-list');list.innerHTML='';
+    if(!this.items.length){list.appendChild(el('div','pal-empty','No matching commands'));return;}
+    this.items.forEach((it,i)=>{
+      const d=el('div','pal-item'+(i===this.sel?' sel':''),`<span class="ic">${it.icon}</span><span>${esc(it.label)}</span>${it.hint?`<span class="hint">${it.hint}</span>`:''}`);
+      d.onclick=()=>{Palette.close();it.fn();};
+      d.onmousemove=()=>{if(this.sel!==i){this.sel=i;this.paintSel();}};
+      list.appendChild(d);});},
+  paintSel(){[...$('.pal-list').children].forEach((c,i)=>c.classList.toggle('sel',i===this.sel));
+    const c=$('.pal-list').children[this.sel];if(c)c.scrollIntoView({block:'nearest'});},
+  move(d){if(!this.items.length)return;this.sel=(this.sel+d+this.items.length)%this.items.length;this.paintSel();},
+  run(){const it=this.items[this.sel];if(it){this.close();it.fn();}}
+};
+
+/* ============ boot ============ */
+</script>
+<script>
+'use strict';
+/* ============ app framework + icons ============ */
+const ICONS={
+  terminal:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="m6 8 4 4-4 4M12 16h6"/></svg>',
+  files:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg>',
+  editor:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>',
+  sysmon:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="M4 15l3-4 3 3 3-6 3 4 4-5"/></svg>',
+  tasks:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="8" rx="1"/></svg>',
+  config:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+};
+function refreshConfigWindows(){
+  for(const w of WM.wins.values())if(w.app==='config'&&w.onCfgChange)w.onCfgChange();
+}
+
+/* ============ TERMINAL ============ */
+var Apps=window.Apps||{};
+Apps.terminal={
+  id:'terminal',title:'Terminal',icon:ICONS.terminal,w:700,h:440,
+  mounts:new Map(),
+  setCwd(win,path){const st=this.mounts.get(win.id);if(st){st.cwd=VFS.normalize(path);this.rePrompt(win,st);}},
+  mount(body,win){
+    const t=el('div','term');body.appendChild(t);
+    const st={cwd:'/home/guest',hist:[],hi:-1,buf:'',matrix:false,win};
+    this.mounts.set(win.id,st);
+    t.innerHTML=`<div class="ln mu">Goodstuff shell (sh) 2.6.0 — type <span class="p">help</span> for commands</div>`;
+    const line=el('div','term-input');
+    line.innerHTML=`<span class="p" id="p-${win.id}">guest@goodstuff:/home/guest$</span><input spellcheck="false" autocomplete="off">`;
+    t.appendChild(line);
+    const input=line.querySelector('input');
+    t.onclick=e=>{if(!window.getSelection().toString())input.focus();};
+    setTimeout(()=>input.focus(),50);
+    win.onClose=()=>{this.mounts.delete(win.id);return true;};
+    input.addEventListener('keydown',e=>this.onKey(e,input,t,st));
+  },
+  rePrompt(win,st){const p=win.el.querySelector('#p-'+win.id);if(p)p.textContent=`guest@goodstuff:${st.cwd}$`;},
+  print(t,html,cls){const d=el('div','ln'+(cls?' '+cls:''));d.innerHTML=html;t.insertBefore(d,t.lastElementChild);},
+  onKey(e,input,t,st){
+    if(e.key==='Enter'){
+      const cmd=input.value;input.value='';
+      const pl=t.lastElementChild.querySelector('.p').outerHTML;
+      const ln=el('div','ln');ln.innerHTML=pl+' '+esc(cmd);t.insertBefore(ln,t.lastElementChild);
+      if(cmd.trim()){st.hist.push(cmd);st.hi=st.hist.length;this.exec(cmd.trim(),t,st);}
+      t.scrollTop=t.scrollHeight;
+    }
+    else if(e.key==='ArrowUp'){e.preventDefault();if(st.hi>0){st.hi--;input.value=st.hist[st.hi]||'';}}
+    else if(e.key==='ArrowDown'){e.preventDefault();if(st.hi<st.hist.length){st.hi++;input.value=st.hist[st.hi]||'';}}
+    else if(e.key==='Tab'){e.preventDefault();this.tabComplete(input,t,st);}
+    else if(e.key==='l'&&e.ctrlKey){e.preventDefault();[...t.children].forEach(c=>{if(!c.classList.contains('term-input'))c.remove();});}
+  },
+  tabComplete(input,t,st){
+    const v=input.value;
+    const last=v.split(/\s+/).pop()||'';
+    let options;
+    if(v.split(/\s+/).length===1){options=['help','ls','cd','pwd','mkdir','touch','cat','echo','rm','clear','whoami','neofetch','date','uname','open','matrix','tree','history','df','theme','wallpaper'].filter(c=>c.startsWith(last));}
+    else{
+      const slash=last.lastIndexOf('/');
+      const dirPart=slash>-1?last.slice(0,slash+1):'';
+      const namePart=slash>-1?last.slice(slash+1):last;
+      const dir=VFS.node(VFS.resolveIn(st.cwd,dirPart||'.'));
+      options=(dir&&dir.type==='dir'?Object.keys(dir.children):[])
+        .filter(n=>n.startsWith(namePart)).map(n=>dirPart+n+(dir.children[n].type==='dir'?'/':''));
+    }
+    if(options.length===1){input.value=v.slice(0,v.length-last.length)+options[0];}
+    else if(options.length>1){this.print(t,'<span class="mu">'+options.map(esc).join('  ')+'</span>');t.scrollTop=t.scrollHeight;}
+  },
+  exec(cmd,t,st){
+    // echo redirection
+    const redir=cmd.match(/^echo\s+(?:"([^"]*)"|'([^']*)'|(.*?))\s*>\s*(\S+)$/);
+    if(redir){const content=redir[1]!=null?redir[1]:redir[2]!=null?redir[2]:redir[3];
+      const err=VFS.writeFile(VFS.resolveIn(st.cwd,redir[4]),content+'\n');
+      this.print(t,err?'<span class="er">sh: '+esc(err)+'</span>':'<span class="mu">wrote '+esc(redir[4])+'</span>');return;}
+    const parts=cmd.split(/\s+/);
+    const c=parts[0],args=parts.slice(1);
+    const P=this.print;
+    const helpLines=[
+      ['Goodstuff shell built-ins:','sa'],
+      ['  help          show this help','gr'],['  ls [path]     list directory','gr'],
+      ['  cd <path>     change directory','gr'],['  pwd           print working directory','gr'],
+      ['  mkdir <dir>   create directory','gr'],['  touch <file>  create empty file','gr'],
+      ['  cat <file>    print file contents','gr'],['  echo "txt" > f  write to file','gr'],
+      ['  rm [-r] <path>  remove (to Trash)','gr'],['  clear         clear screen (Ctrl+L)','gr'],
+      ['  tree [path]   directory tree view','gr'],['  history       command history','gr'],
+      ['  df            filesystem usage','gr'],['  theme <name>  accent: emerald|coral|amber','gr'],
+      ['  wallpaper <p> grid|scan|solid','gr'],['  whoami        current user','gr'],['  neofetch      system info','gr'],
+      ['  date          current date/time','gr'],['  uname -a      kernel string','gr'],
+      ['  open <app>    launch app (terminal|files|edit|sysmon|tasks|config|calc|chat|browser)','gr'],
+      ['  matrix        toggle matrix rain','gr'],['  ↑/↓ history · Tab autocomplete','mu'],
+    ];
+    switch(c){
+      case 'help':helpLines.forEach(([h,cl])=>P(t,esc(h),cl));break;
+      case 'pwd':P(t,esc(st.cwd),'gr');break;
+      case 'whoami':P(t,'guest','gr');break;
+      case 'date':P(t,new Date().toString(),'gr');break;
+      case 'uname':P(t,'Goodstuff goodstuff 2.6.0-compositor #1 SMP x86_64 GNU/Unix','gr');break;
+      case 'clear':[...t.children].forEach(ch=>{if(!ch.classList.contains('term-input'))ch.remove();});break;
+      case 'ls':{
+        const target=args.filter(a=>!a.startsWith('-'))[0]||'.';
+        const items=VFS.ls(VFS.resolveIn(st.cwd,target));
+        if(!items){P(t,'<span class="er">ls: cannot access '+esc(target)+'</span>');break;}
+        if(!items.length){P(t,'<span class="mu">(empty)</span>');break;}
+        P(t,items.map(i=>i.type==='dir'?'<span class="wa">'+esc(i.name)+'/</span>':'<span class="gr">'+esc(i.name)+'</span>').join('  '));break;}
+      case 'cd':{
+        const target=args[0]||'/home/guest';
+        const nd=VFS.node(VFS.resolveIn(st.cwd,target));
+        if(!nd){P(t,'<span class="er">cd: no such directory: '+esc(target)+'</span>');break;}
+        if(nd.type!=='dir'){P(t,'<span class="er">cd: not a directory: '+esc(target)+'</span>');break;}
+        st.cwd=VFS.normalize(VFS.resolveIn(st.cwd,target));this.rePrompt(st.win,st);break;}
+      case 'mkdir':{
+        if(!args[0]){P(t,'<span class="er">mkdir: missing operand</span>');break;}
+        const err=VFS.mkdir(VFS.resolveIn(st.cwd,args[0]));
+        if(err)P(t,'<span class="er">mkdir: '+esc(err)+'</span>');break;}
+      case 'touch':{
+        if(!args[0]){P(t,'<span class="er">touch: missing operand</span>');break;}
+        const err=VFS.writeFile(VFS.resolveIn(st.cwd,args[0]),'');
+        if(err)P(t,'<span class="er">touch: '+esc(err)+'</span>');break;}
+      case 'cat':{
+        if(!args[0]){P(t,'<span class="er">cat: missing operand</span>');break;}
+        const content=VFS.readFile(VFS.resolveIn(st.cwd,args[0]));
+        if(content==null)P(t,'<span class="er">cat: no such file: '+esc(args[0])+'</span>');
+        else P(t,esc(content.replace(/\n$/,''))||'<span class="mu">(empty file)</span>','sa');break;}
+      case 'rm':{
+        const recursive=args.includes('-r')||args.includes('-rf');
+        const target=args.filter(a=>!a.startsWith('-'))[0];
+        if(!target){P(t,'<span class="er">rm: missing operand</span>');break;}
+        const err=VFS.rm(VFS.resolveIn(st.cwd,target),{recursive});
+        if(err)P(t,'<span class="er">rm: '+esc(err)+'</span>');else P(t,'<span class="mu">moved to Trash: '+esc(target)+'</span>');break;}
+      case 'open':{
+        const id=(args[0]||'').toLowerCase();
+        const map={sh:'terminal',files:'files',edit:'editor',sysmon:'sysmon',tasks:'tasks',config:'config',calc:'calc',chat:'chat',browser:'browser',terminal:'terminal',editor:'editor'};
+        if(map[id]){WM.open(map[id]);P(t,'<span class="mu">launching '+esc(map[id])+'…</span>');}
+        else P(t,'<span class="er">open: unknown app "'+esc(args[0]||'')+'" — try: terminal files edit sysmon tasks config</span>');break;}
+      case 'tree':{
+        const target=args[0]||'.';
+        const root=VFS.node(VFS.resolveIn(st.cwd,target));
+        if(!root||root.type!=='dir'){P(t,'<span class="er">tree: no such directory: '+esc(target)+'</span>');break;}
+        let count=0;
+        const walk=(nd,prefix,depth)=>{
+          if(depth>4||count>120)return;
+          const names=Object.keys(nd.children).sort((a,b)=>{
+            const A=nd.children[a],B=nd.children[b];
+            if(A.type!==B.type)return A.type==='dir'?-1:1;return a.localeCompare(b);});
+          names.forEach((n,i)=>{
+            count++;
+            const last=i===names.length-1;
+            const c=nd.children[n];
+            P(t,'<span class="mu">'+esc(prefix+(last?'└─ ':'├─ '))+'</span>'+(c.type==='dir'?'<span class="wa">'+esc(n)+'/</span>':'<span class="gr">'+esc(n)+'</span>'));
+            if(c.type==='dir')walk(c,prefix+(last?'   ':'│  '),depth+1);
+          });
+        };
+        P(t,'<span class="p">'+esc(VFS.resolveIn(st.cwd,target))+'</span>');
+        walk(root,'',0);
+        P(t,'<span class="mu">'+count+' entr'+'ies</span>');break;}
+      case 'history':
+        if(!st.hist.length)P(t,'<span class="mu">(no history yet)</span>');
+        else st.hist.forEach((h,i)=>P(t,'<span class="mu">'+String(i+1).padStart(4)+'  </span><span class="gr">'+esc(h)+'</span>'));break;
+      case 'df':{
+        let files=0,dirs=0,bytes=0;
+        const walkdf=nd=>{for(const k in nd.children){const c=nd.children[k];
+          if(c.type==='dir'){dirs++;walkdf(c);}else{files++;bytes+=(c.content||'').length;}}};
+        walkdf(State.data.vfs);
+        P(t,'<span class="sa">Filesystem</span>  <span class="gr">'+(dirs+1)+' dirs · '+files+' files · '+(bytes/1024).toFixed(1)+' KB used of 5.0 MB virtual quota</span>');
+        P(t,'<span class="mu">mounted on / — type gs-fs (persistent localStorage)</span>');break;}
+      case 'theme':{
+        const valid=Object.keys(ACCENTS);
+        if(!args[0]){P(t,'<span class="gr">usage: theme &lt;'+valid.join('|')+'&gt;</span>');break;}
+        if(!valid.includes(args[0])){P(t,'<span class="er">theme: unknown accent — try: '+valid.join(', ')+'</span>');break;}
+        setSetting('accent',args[0]);P(t,'<span class="p">accent → '+args[0]+' ('+ACCENTS[args[0]]+')</span>');break;}
+      case 'wallpaper':{
+        const valid=['grid','scan','solid'];
+        if(!args[0]){P(t,'<span class="gr">usage: wallpaper &lt;'+valid.join('|')+'&gt;</span>');break;}
+        if(!valid.includes(args[0])){P(t,'<span class="er">wallpaper: unknown pattern — try: '+valid.join(', ')+'</span>');break;}
+        setSetting('wallpaper',args[0]);P(t,'<span class="p">wallpaper → '+args[0]+'</span>');break;}
+      case 'matrix':{
+        st.matrix=!st.matrix;Matrix.set(st.matrix);
+        P(t,st.matrix?'<span class="p">matrix rain: ON</span>':'<span class="mu">matrix rain: OFF</span>');break;}
+      case 'neofetch':{
+        const wins=[...WM.wins.values()].length;
+        const art=['      /\\      ','     /  \\     ','    / /\ \    ','   / ____ \   ','  /_/    \_\  '];
+        const info=[
+          ['<span class="p">guest@goodstuff</span>',''],
+          ['<span class="mu">─────────────</span>',''],
+          ['<span class="wa">OS</span>: Goodstuff-OS v2.6','gr'],
+          ['<span class="wa">Kernel</span>: 2.6.0-compositor','gr'],
+          ['<span class="wa">Shell</span>: sh 2.6.0','gr'],
+          ['<span class="wa">WM</span>: gs-comp','gr'],
+          ['<span class="wa">Theme</span>: Flat Charcoal ['+State.data.settings.accent+']','gr'],
+          ['<span class="wa">Windows</span>: '+wins+' open','gr'],
+          ['<span class="wa">CPU</span>: gs-core vCLK (8) @ 4.20GHz','gr'],
+          ['<span class="wa">Memory</span>: '+SysMon.ramPct+'% allocated','gr'],
+        ];
+        for(let i=0;i<Math.max(art.length,info.length);i++){
+          const a=art[i]?'<span class="p">'+esc(art[i])+'</span>':'           ';
+          const b=info[i]?info[i][0]:'';
+          P(t,a+' '+b);}
+        break;}
+      default:P(t,'<span class="er">sh: command not found: '+esc(c)+'</span> <span class="mu">(try help)</span>');
+    }
+  }
+};
+</script>
+<script>
+'use strict';
+/* ============ FILES ============ */
+Apps.files={
+  id:'files',title:'Files',icon:ICONS.files,w:760,h:480,
+  mount(body,win){
+    const st={cwd:'/home/guest',view:'grid'};
+    win.el.querySelector('.t-label').textContent='Files — /home/guest';
+    body.innerHTML=`
+      <div class="fx-wrap">
+        <div class="fx-side"></div>
+        <div class="fx-main">
+          <div class="fx-crumb"></div>
+          <div class="fx-tools">
+            <button class="fx-tool newdir" title="New folder"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M12 11v6M9 14h6"/></svg></button>
+            <button class="fx-tool newfile" title="New file"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg></button>
+            <button class="fx-tool rename" title="Rename"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button class="fx-tool del" title="Delete to Trash"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="fx-tool vgrid" title="Grid view"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+            <button class="fx-tool vlist" title="List view"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+          </div>
+          <div class="fx-body"></div>
+        </div>
+      </div>`;
+    const side=body.querySelector('.fx-side'),crumb=body.querySelector('.fx-crumb'),listEl=body.querySelector('.fx-body');
+    const render=()=>{
+      // sidebar
+      const dirs=['/home/guest','/home/guest/Documents','/home/guest/Projects','/home/guest/Notes','/home/guest/Trash'];
+      side.innerHTML='';
+      for(const d of dirs){
+        const b=el('div','fx-side-item'+(st.cwd===d?' active':''),
+          `<svg class="${d.endsWith('Trash')?'ic-file':'ic-dir'}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg><span>${d.split('/').pop()||'/'}</span>`);
+        b.onclick=()=>{st.cwd=d;render();};side.appendChild(b);}
+      // crumb
+      crumb.innerHTML='';
+      const parts=st.cwd.split('/').filter(Boolean);
+      let acc='';
+      const root=el('button',null,'/');root.onclick=()=>{st.cwd='/';render();};crumb.appendChild(root);
+      for(const p of parts){acc+='/'+p;
+        crumb.appendChild(el('span','sep','/'));
+        const b=el('button',null,esc(p));const target=acc;b.onclick=()=>{st.cwd=target;render();};crumb.appendChild(b);}
+      win.el.querySelector('.t-label').textContent='Files — '+st.cwd;
+      // items
+      const items=VFS.ls(st.cwd)||[];
+      listEl.innerHTML='';
+      if(!items.length){listEl.appendChild(el('div','fx-empty','This directory is empty'));return;}
+      const wrap=el('div',st.view==='grid'?'fx-grid':'fx-list');
+      for(const it of items){
+        const isDir=it.type==='dir';
+        const ic=isDir
+          ?'<svg class="ic-dir" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg>'
+          :'<svg class="ic-file" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>';
+        const d=el('div','fx-item',ic+'<span class="nm">'+esc(it.name)+'</span>');
+        d.title=it.name;
+        d.onclick=()=>{sel=it;[...wrap.children].forEach(c=>c.style.borderColor='');d.style.borderColor='var(--accent)';};
+        d.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();
+          const full=VFS.resolveIn(st.cwd,it.name);
+          sel=it;[...wrap.children].forEach(c=>c.style.borderColor='');d.style.borderColor='var(--accent)';
+          Ctx.open(e.clientX,e.clientY,[
+            isDir
+            ?{label:'Open',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg>',fn:()=>{st.cwd=full;render();}}
+            :{label:'Open in Editor',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',fn:()=>Editor.openFile(full)},
+            {label:'Rename',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',fn:()=>{const n=prompt('Rename '+it.name+' to:',it.name);if(!n||n===it.name)return;const err=VFS.rename(full,n);err?toast(err,'err'):render();}},
+            {sep:true},
+            {label:'Delete to Trash',icon:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>',fn:()=>{const err=VFS.rm(full,{recursive:true});err?toast(err,'err'):(toast('Moved to Trash: '+it.name),render());}},
+          ]);};
+        d.ondblclick=()=>{
+          const full=VFS.resolveIn(st.cwd,it.name);
+          if(isDir){st.cwd=full;render();}
+          else if(/\.(md|txt|js|json)$/i.test(it.name))Editor.openFile(full);
+          else toast('No app associated with '+it.name,'warn');
+        };
+        wrap.appendChild(d);}
+      let sel=null;
+      listEl.appendChild(wrap);
+      wrap._getSel=()=>sel;
+      listEl._wrap=wrap;
+    };
+    body.querySelector('.newdir').onclick=()=>{const n=prompt('Folder name:','New Folder');if(!n)return;
+      const err=VFS.mkdir(VFS.resolveIn(st.cwd,n));err?toast(err,'err'):render();};
+    body.querySelector('.newfile').onclick=()=>{const n=prompt('File name:','untitled.txt');if(!n)return;
+      const err=VFS.writeFile(VFS.resolveIn(st.cwd,n),'');err?toast(err,'err'):render();};
+    body.querySelector('.rename').onclick=()=>{
+      const sel=listEl._wrap&&listEl._wrap._getSel();
+      if(!sel){toast('Select an item first','warn');return;}
+      const n=prompt('Rename '+sel.name+' to:',sel.name);if(!n||n===sel.name)return;
+      const err=VFS.rename(VFS.resolveIn(st.cwd,sel.name),n);err?toast(err,'err'):render();};
+    body.querySelector('.del').onclick=()=>{
+      const sel=listEl._wrap&&listEl._wrap._getSel();
+      if(!sel){toast('Select an item first','warn');return;}
+      const err=VFS.rm(VFS.resolveIn(st.cwd,sel.name),{recursive:true});
+      if(err)toast(err,'err');else{toast('Moved to Trash: '+sel.name);render();}};
+    body.querySelector('.vgrid').onclick=()=>{st.view='grid';render();};
+    body.querySelector('.vlist').onclick=()=>{st.view='list';render();};
+    const sync=()=>render();VFS.onChange(sync);
+    win.onClose=()=>{VFS.listeners=VFS.listeners.filter(f=>f!==sync);return true;};
+    win._vfsSync=sync;
+    render();
+  }
+};
+
+/* ============ EDITOR ============ */
+const Editor={
+  path:null, wins:new Set(),
+  openFile(path){
+    const w=WM.open('editor');
+    this.path=path;
+    const st=Editor.inst;
+    if(st){st.load(path);}
+    // bring window to this workspace if needed
+    if(w.workspace!==WM.workspace)WM.switchWS(w.workspace);
+  },
+};
+Apps.editor={
+  id:'editor',title:'Edit',icon:ICONS.editor,w:780,h:500,
+  mount(body,win){
+    body.innerHTML=`
+      <div class="ed-wrap">
+        <div class="ed-top">
+          <span class="mono ed-path" style="color:var(--txt3)">no file</span>
+          <span style="flex:1"></span>
+          <button class="btn ed-preview-btn" style="padding:2px 10px">Preview</button>
+          <button class="btn ed-save" style="padding:2px 10px">Save</button>
+        </div>
+        <div class="ed-main">
+          <div class="ed-gutter"></div>
+          <div class="ed-src"><textarea class="ed-ta" spellcheck="false"></textarea></div>
+          <div class="ed-md" style="display:none"></div>
+        </div>
+        <div class="ed-status">
+          <span class="ed-words">0 words</span><span class="ed-chars">0 chars</span><span class="ed-lines">1 lines</span>
+          <span style="flex:1"></span><span class="ed-savestate">unsaved</span>
+        </div>
+      </div>`;
+    const ta=body.querySelector('.ed-ta'),gutter=body.querySelector('.ed-gutter'),
+      md=body.querySelector('.ed-md'),pathEl=body.querySelector('.ed-path'),
+      wordsEl=body.querySelector('.ed-words'),charsEl=body.querySelector('.ed-chars'),
+      linesEl=body.querySelector('.ed-lines'),saveEl=body.querySelector('.ed-savestate');
+    const st={path:null,preview:false};
+    Editor.inst=st;Editor.wins.add(win);
+    const stats=()=>{
+      const v=ta.value;
+      const lines=v.split('\n');
+      wordsEl.textContent=(v.trim()?v.trim().split(/\s+/).length:0)+' words';
+      charsEl.textContent=v.length+' chars';
+      linesEl.textContent=lines.length+' lines';
+      gutter.innerHTML=lines.map((_,i)=>'<div>'+(i+1)+'</div>').join('');
+      gutter.scrollTop=ta.scrollTop;
+    };
+    const renderMd=()=>{
+      let v=esc(ta.value);
+      v=v.replace(/^###### (.*)$/gm,'<h3>$1</h3>')
+        .replace(/^##### (.*)$/gm,'<h3>$1</h3>')
+        .replace(/^#### (.*)$/gm,'<h3>$1</h3>')
+        .replace(/^### (.*)$/gm,'<h3>$1</h3>')
+        .replace(/^## (.*)$/gm,'<h2>$1</h2>')
+        .replace(/^# (.*)$/gm,'<h1>$1</h1>')
+        .replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
+        .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+        .replace(/`([^`]+)`/g,'<code>$1</code>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="#">$1</a>')
+        .replace(/^- (.*)$/gm,'<li>$1</li>')
+        .replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g,'<ul>$1</ul>')
+        .split(/\n{2,}/).map(p=>/^<(h\d|ul|blockquote|pre)/.test(p.trim())?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
+      md.innerHTML=v;
+    };
+    const markDirty=()=>{saveEl.textContent='unsaved';saveEl.style.color='var(--warn)';stats();if(st.preview)renderMd();};
+    ta.addEventListener('input',markDirty);
+    ta.addEventListener('scroll',()=>gutter.scrollTop=ta.scrollTop);
+    ta.addEventListener('keydown',e=>{
+      if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();}
+      else if(e.key==='Tab'){e.preventDefault();
+        const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');markDirty();}
+    });
+    const save=()=>{
+      if(!st.path){const p=prompt('Save as (full path or name in /home/guest):','untitled.txt');if(!p)return;
+        st.path=p.includes('/')?p:VFS.resolveIn('/home/guest',p);}
+      const err=VFS.writeFile(st.path,ta.value);
+      if(err){toast(err,'err');return;}
+      pathEl.textContent=st.path;
+      win.el.querySelector('.t-label').textContent='Edit — '+VFS.baseName(st.path);
+      saveEl.textContent='saved';saveEl.className='ed-savestate saved';
+      toast('Saved '+st.path);
+    };
+    st.load=path=>{
+      const c=VFS.readFile(path);
+      if(c==null){toast('Cannot open '+path,'err');return;}
+      st.path=path;ta.value=c;pathEl.textContent=path;
+      win.el.querySelector('.t-label').textContent='Edit — '+VFS.baseName(path);
+      saveEl.textContent='saved';saveEl.className='ed-savestate saved';stats();
+    };
+    body.querySelector('.ed-save').onclick=save;
+    const pvBtn=body.querySelector('.ed-preview-btn');
+    pvBtn.onclick=()=>{
+      st.preview=!st.preview;
+      md.style.display=st.preview?'block':'none';
+      pvBtn.classList.toggle('on',st.preview);
+      if(st.preview)renderMd();
+    };
+    win.onClose=()=>{Editor.wins.delete(win);if(Editor.inst===st)Editor.inst=null;return true;};
+    stats();
+    setTimeout(()=>ta.focus(),60);
+  }
+};
+</script>
+<script>
+'use strict';
+/* ============ SYSMON ============ */
+const SysMon={
+  cpuHist:Array(60).fill(0), ramHist:Array(60).fill(0), cpuPct:0, ramPct:0,
+  wins2:new Set(), tick:0,
+  refreshIfOpen(){for(const w of WM.wins.values())if(w.app==='sysmon'&&w._renderProcs)w._renderProcs();},
+};
+Apps.sysmon={
+  id:'sysmon',title:'SysMon',icon:ICONS.sysmon,w:720,h:520,
+  mount(body,win){
+    body.innerHTML=`
+      <div class="sm-wrap">
+        <div class="sm-stats">
+          <div class="sm-stat"><span class="k">CPU LOAD</span><span class="v cpu-v">—</span></div>
+          <div class="sm-stat"><span class="k">MEMORY</span><span class="v ram-v">—</span></div>
+          <div class="sm-stat"><span class="k">UPTIME</span><span class="v up-v">—</span></div>
+        </div>
+        <div class="sm-grid">
+          <div class="sm-card"><h4>CPU <span class="sm-legend" style="color:var(--accent)">load %</span></h4><canvas class="cpu-cv" width="310" height="110" style="width:100%"></canvas></div>
+          <div class="sm-card"><h4>Memory <span class="sm-legend" style="color:var(--warn)">alloc %</span></h4><canvas class="ram-cv" width="310" height="110" style="width:100%"></canvas></div>
+        </div>
+        <div class="sm-proc">
+          <table><thead><tr><th style="width:70px">PID</th><th>PROCESS</th><th style="width:90px">TYPE</th><th style="width:80px">MEM</th><th style="width:90px"></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>`;
+    const draw=(cv,hist,color)=>{
+      const ctx=cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.strokeStyle='#1C1C1C';ctx.lineWidth=1;
+      for(let y=0;y<=4;y++){ctx.beginPath();ctx.moveTo(0,y*27.5);ctx.lineTo(cv.width,y*27.5);ctx.stroke();}
+      ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();
+      const n=hist.length;
+      hist.forEach((v,i)=>{const x=i/(n-1)*cv.width,y=cv.height-(v/100)*cv.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+      ctx.stroke();
+      ctx.lineTo(cv.width,cv.height);ctx.lineTo(0,cv.height);ctx.closePath();
+      ctx.fillStyle=color+'14';ctx.fill();
+    };
+    const render=()=>{
+      draw(body.querySelector('.cpu-cv'),SysMon.cpuHist,'#10B981');
+      draw(body.querySelector('.ram-cv'),SysMon.ramHist,'#F59E0B');
+      body.querySelector('.cpu-v').textContent=SysMon.cpuPct.toFixed(0)+'%';
+      body.querySelector('.ram-v').textContent=SysMon.ramPct.toFixed(0)+'%';
+    };
+    win._renderProcs=()=>{
+      const tb=body.querySelector('tbody');tb.innerHTML='';
+      const rows=[];let pid=1000;
+      rows.push({pid:pid++,name:'gs-comp',type:'kernel',mem:'38 MB',wid:null});
+      rows.push({pid:pid++,name:'vfsd',type:'kernel',mem:'12 MB',wid:null});
+      for(const w of WM.wins.values()){
+        rows.push({pid:pid,name:Apps[w.app].title.toLowerCase().replace(/\s+/g,'-')+'['+w.id.slice(1)+']',type:w.workspace===WM.workspace?'app':'backgr',mem:(18+((pid*7)%40))+' MB',wid:w.id});pid++;}
+      for(const r of rows){
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${r.pid}</td><td>${esc(r.name)}</td><td><span class="tag" style="color:${r.type==='kernel'?'var(--txt3)':r.type==='backgr'?'var(--warn)':'var(--accent)'};border-color:currentColor">${esc(r.type)}</span></td><td>${r.mem}</td>`;
+        const td=document.createElement('td');
+        if(r.wid){const b=el('button','kill-btn','KILL');b.onclick=()=>{toast('Killed '+r.name,'err');WM.close(r.wid);};td.appendChild(b);}
+        else td.innerHTML='<span style="color:var(--txt3)">system</span>';
+        tr.appendChild(td);tb.appendChild(tr);}
+    };
+    win._render=render;
+    win.onClose=()=>{SysMon.wins2.delete(win);return true;};
+    SysMon.wins2.add(win);
+    render();win._renderProcs();
+  }
+};
+/* global metrics sim */
+setInterval(()=>{
+  const open=[...WM.wins.values()];
+  const base=8+open.length*6;
+  SysMon.cpuPct=Math.max(2,Math.min(98,SysMon.cpuPct*.72+(base+Math.random()*22)*.28));
+  SysMon.ramPct=Math.max(12,Math.min(94,SysMon.ramPct*.85+(22+open.length*7+Math.random()*10)*.15));
+  SysMon.cpuHist.push(SysMon.cpuPct);SysMon.cpuHist.shift();
+  SysMon.ramHist.push(SysMon.ramPct);SysMon.ramHist.shift();
+  $('#cpu-val').textContent=SysMon.cpuPct.toFixed(0)+'%';
+  $('#ram-val').textContent=SysMon.ramPct.toFixed(0)+'%';
+  const spark=(id,hist,color)=>{const cv=$(id);if(!cv)return;const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();
+    hist.forEach((v,i)=>{const x=i/(hist.length-1)*cv.width,y=cv.height-2-(v/100)*(cv.height-4);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();};
+  spark('#cpu-spark',SysMon.cpuHist.slice(-30),'#10B981');
+  spark('#ram-spark',SysMon.ramHist.slice(-30),'#F59E0B');
+  const up=performance.now();
+  for(const w of SysMon.wins2){
+    if(!w.el.isConnected)continue;
+    if(w._render)w._render();
+    const uv=w.el.querySelector('.up-v');
+    if(uv){const s=Math.floor(up/1000);uv.textContent=Math.floor(s/60)+'m '+(s%60)+'s';}
+  }
+  SysMon.tick++;
+  if(SysMon.tick%2===0)SysMon.refreshIfOpen();
+},700);
+
+/* ============ TASKS (kanban) ============ */
+Apps.tasks={
+  id:'tasks',title:'Tasks',icon:ICONS.tasks,w:760,h:440,
+  mount(body,win){
+    const cols=[
+      {key:'todo',label:'TODO',color:'var(--txt3)'},
+      {key:'inprog',label:'IN PROGRESS',color:'var(--warn)'},
+      {key:'done',label:'DONE',color:'var(--accent)'},
+    ];
+    body.innerHTML='<div class="kb-wrap"></div>';
+    const wrap=body.querySelector('.kb-wrap');
+    let dragId=null;
+    const render=()=>{
+      wrap.innerHTML='';
+      for(const col of cols){
+        const cards=State.data.tasks[col.key]||[];
+        const c=el('div','kb-col');
+        c.innerHTML=`<div class="kb-head"><span class="t" style="color:${col.color}">${col.label}</span><span class="c">${cards.length}</span></div><div class="kb-cards"></div>`;
+        const list=c.querySelector('.kb-cards');
+        for(const card of cards){
+          const d=el('div','kb-card');
+          d.innerHTML=`<span class="x"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6 6 18"/></svg></span>${esc(card.text)}`;
+          d.draggable=true;
+          d.querySelector('.x').onclick=()=>{del(col.key,card.id);};
+          d.addEventListener('dragstart',e=>{dragId=card.id;d.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+          d.addEventListener('dragend',()=>{d.classList.remove('dragging');});
+          list.appendChild(d);}
+        list.addEventListener('dragover',e=>{e.preventDefault();list.style.background='var(--hover)';});
+        list.addEventListener('dragleave',()=>list.style.background='');
+        list.addEventListener('drop',e=>{e.preventDefault();list.style.background='';
+          if(dragId!=null)move(dragId,col.key);});
+        const addBtn=el('button','kb-add','+ Add task');
+        const form=el('div','kb-addform');form.style.display='none';
+        form.innerHTML='<input placeholder="Task description… (Enter to add)">';
+        addBtn.onclick=()=>{form.style.display='flex';addBtn.style.display='none';form.querySelector('input').focus();};
+        form.querySelector('input').addEventListener('keydown',e=>{
+          if(e.key==='Enter'){const v=e.target.value.trim();if(v)add(col.key,v);e.target.value='';form.style.display='none';addBtn.style.display='block';}
+          if(e.key==='Escape'){form.style.display='none';addBtn.style.display='block';}});
+        c.appendChild(addBtn);c.appendChild(form);
+        wrap.appendChild(c);}
+    };
+    const nextId=()=>Math.max(0,...Object.values(State.data.tasks).flat().map(c=>c.id))+1;
+    const add=(key,text)=>{State.data.tasks[key].push({id:nextId(),text});State.save();render();};
+    const del=(key,id)=>{State.data.tasks[key]=State.data.tasks[key].filter(c=>c.id!==id);State.save();render();};
+    const move=(id,toKey)=>{for(const k of Object.keys(State.data.tasks)){
+      const i=State.data.tasks[k].findIndex(c=>c.id===id);
+      if(i>-1){const[c]=State.data.tasks[k].splice(i,1);State.data.tasks[toKey].push(c);break;}}
+      State.save();render();};
+    win.onClose=()=>{return true;};
+    render();
+  }
+};
+
+/* ============ CONFIG ============ */
+Apps.config={
+  id:'config',title:'Config',icon:ICONS.config,w:520,h:480,
+  mount(body,win){
+    body.innerHTML=`
+      <div class="cf-wrap">
+        <div class="cf-sec"><h4>System</h4>
+          <div class="cf-row"><span>Version</span><span class="mono" style="color:var(--txt2)">Goodstuff-OS v2.6</span></div>
+          <div class="cf-row"><span>Hostname</span><span class="mono" style="color:var(--accent)">goodstuff</span></div>
+          <div class="cf-row"><span>Session</span><span class="mono" style="color:var(--txt2)">guest@goodstuff</span></div>
+          <div class="cf-row"><span>Storage engine</span><span class="mono" style="color:var(--txt2)">localStorage (persistent)</span></div>
+        </div>
+        <div class="cf-sec"><h4>Wallpaper</h4>
+          <div class="cf-row"><span>Desktop pattern</span>
+            <div class="seg wp-seg">
+              <button data-v="grid">Dotted Grid</button><button data-v="scan">Scanlines</button><button data-v="solid">Solid</button>
+            </div></div>
+        </div>
+        <div class="cf-sec"><h4>Accent</h4>
+          <div class="cf-row"><span>Accent color</span>
+            <div class="swatches">
+              <button class="swatch" data-v="emerald" title="Emerald #10B981"><i style="background:#10B981"></i></button>
+              <button class="swatch" data-v="coral" title="Coral #F06048"><i style="background:#F06048"></i></button>
+              <button class="swatch" data-v="amber" title="Amber #F59E0B"><i style="background:#F59E0B"></i></button>
+            </div></div>
+          <div class="cf-row"><span>Audio indicator</span>
+            <div class="seg au-seg"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+        </div>
+        <div class="cf-sec"><h4>Danger zone</h4>
+          <div class="cf-row"><span>Erase all files, tasks and settings</span>
+            <button class="btn danger reset-btn">Factory Reset OS</button></div>
+        </div>
+      </div>`;
+    const sync=()=>{
+      body.querySelectorAll('.wp-seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===State.data.settings.wallpaper));
+      body.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on',b.dataset.v===State.data.settings.accent));
+      body.querySelectorAll('.au-seg button').forEach(b=>b.classList.toggle('on',String(+b.dataset.v)===String(State.data.settings.audio?1:0)));
+    };
+    win.onCfgChange=sync;
+    body.querySelectorAll('.wp-seg button').forEach(b=>b.onclick=()=>setSetting('wallpaper',b.dataset.v));
+    body.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>setSetting('accent',b.dataset.v));
+    body.querySelectorAll('.au-seg button').forEach(b=>b.onclick=()=>setSetting('audio',b.dataset.v==='1'));
+    body.querySelector('.reset-btn').onclick=()=>{
+      if(confirm('Factory reset? This erases the Virtual FS, tasks and settings from localStorage.'))State.reset();};
+    sync();
+  }
+};
+
+/* ============ AI CHAT ============ */
+Apps.chat={
+  id:'chat',title:'AI Chat',icon:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3c-1.2 0-2.4-.2-3.4-.7L3 20l1-4.1a8.4 8.4 0 1 1 17-4.4Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>',
+  w:460,h:520,
+  mount(body,win){
+    body.innerHTML=`<div class="chat-wrap">
+      <div class="chat-log"></div>
+      <div class="chat-row">
+        <input class="chat-in" placeholder="Ask the assistant… (type help)" spellcheck="false">
+        <button class="chat-send">Send</button>
+      </div>
+    </div>`;
+    const log=body.querySelector('.chat-log'),inp=body.querySelector('.chat-in');
+    let msgs=[];
+    try{msgs=JSON.parse(localStorage.getItem('goodstuff_chat')||'[]');}catch(e){msgs=[];}
+    const persist=()=>{try{localStorage.setItem('goodstuff_chat',JSON.stringify(msgs.slice(-80)));}catch(e){}};
+    const bubble=(role,html)=>{const d=el('div','chat-msg '+role);
+      d.innerHTML=`<span class="chat-tag">${role==='user'?'guest':'assistant'}</span><div class="chat-txt">${html}</div>`;
+      log.appendChild(d);log.scrollTop=log.scrollHeight;};
+    const reply=q=>{
+      const s=q.toLowerCase().trim();
+      if(s==='clear'||s==='/clear'){msgs=[];persist();log.innerHTML='';return 'History cleared.';}
+      if(/^help/.test(s))return 'I run fully offline on this machine. Try: <code>open files</code> · <code>time</code> · <code>date</code> · <code>theme coral</code> · <code>wallpaper scan</code> · <code>ls</code> · math like <code>(2+3)*7</code> · <code>joke</code> · <code>who are you</code> · <code>clear</code> wipes our chat.';
+      const om=s.match(/^open\s+(\w+)/);
+      if(om){const id=om[1];if(Apps[id]){WM.open(id);return 'Opening <b>'+esc(Apps[id].title)+'</b> for you.';}return 'No app called <b>'+esc(id)+'</b>. Installed: terminal, files, edit, sysmon, tasks, config, calc, chat, browser.';}
+      if(/^time\b|^what time/.test(s))return 'It is <b>'+new Date().toLocaleTimeString()+'</b> on this machine.';
+      if(/^date|^today|^what day/.test(s))return 'Today is <b>'+new Date().toDateString()+'</b>.';
+      const tm=s.match(/^theme\s+(\w+)/);
+      if(tm){if(ACCENTS[tm[1]]){setSetting('accent',tm[1]);return 'Accent switched to <b>'+tm[1]+'</b>.';}return 'Available themes: emerald, coral, amber. No blue — house rules.';}
+      const wp=s.match(/^wallpaper\s+(\w+)/);
+      if(wp){if(['grid','scan','solid'].includes(wp[1])){setSetting('wallpaper',wp[1]);return 'Wallpaper set to <b>'+wp[1]+'</b>.';}return 'Wallpapers: grid, scan, solid.';}
+      if(/^(ls|files|list files)/.test(s)){const items=VFS.ls('/home/guest')||[];
+        return '/home/guest: '+(items.map(i=>i.type==='dir'?'<b>'+esc(i.name)+'/</b>':esc(i.name)).join(' · ')||'(empty)');}
+      if(/joke/.test(s)){const J=['A SQL query walks into a bar, approaches two tables and asks: may I join you?','There are 10 kinds of people: those who read binary and those who don\'t.','I would tell you a UDP joke… but you might not get it.','Why do programmers confuse Halloween and Christmas? Because OCT 31 == DEC 25.'];
+        return J[Math.floor(Math.random()*J.length)];}
+      if(/who are you|your name/.test(s))return 'I am the <b>Goodstuff-OS assistant</b> — a fully offline, rule-based agent. No cloud, no API keys, no telemetry. Just pattern matching with opinions.';
+      if(/hello|^hi\b|hey|yo\b/.test(s))return 'Hey, guest. Type <code>help</code> to see everything I can do on this machine.';
+      const m=q.replace(/[×x]/g,'*').replace(/[÷]/g,'/').replace(/[\u2212\u2013]/g,'-');
+      if(/^[\d\s+\-*/().%]+$/.test(m)&&/\d/.test(m)){
+        try{const r=Function('"use strict";return ('+m+')')();
+          if(typeof r==='number'&&isFinite(r))return '<b>'+esc(m.trim())+'</b> = '+(Math.round(r*1e10)/1e10);}catch(e){}}
+      return 'Not sure about that one. Try <code>help</code>, ask me the <code>time</code>, hand me math like <code>128*4</code>, or say <code>open files</code>.';
+    };
+    const send=()=>{const v=inp.value.trim();if(!v)return;inp.value='';
+      bubble('user',esc(v));msgs.push({role:'user',text:v});persist();
+      setTimeout(()=>{const a=reply(v);bubble('bot',a);msgs.push({role:'bot',text:a});persist();},300);};
+    body.querySelector('.chat-send').onclick=send;
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+    win.onClose=()=>{return true;};
+    if(!msgs.length){const a=reply('help');msgs.push({role:'bot',text:a});persist();}
+    msgs.forEach(m=>bubble(m.role==='user'?'user':'bot',m.role==='user'?esc(m.text):m.text));
+    setTimeout(()=>inp.focus(),60);
+  }
+};
+
+/* ============ BROWSER ============ */
+Apps.browser={
+  id:'browser',title:'Browser',icon:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>',
+  w:880,h:560,
+  mount(body,win){
+    body.innerHTML=`<div class="br-wrap">
+      <div class="br-bar">
+        <button class="br-b bb" title="Back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <button class="br-b bf" title="Forward"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="br-b br" title="Reload"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></button>
+        <button class="br-b bh" title="Home"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg></button>
+        <input class="br-url" spellcheck="false" placeholder="Search Wikipedia or type a URL">
+        <button class="br-b bg" title="Go">Go</button>
+        <button class="br-b bx" title="Open in real browser"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
+      </div>
+      <div class="br-marks"></div>
+      <iframe class="br-frame" srcdoc="<html><body style='background:#0D0D0D'></body></html>"></iframe>
+      <div class="br-note">Goodstuff browser — sites refusing to frame (X-Frame-Options) need the ↗ external button</div>
+    </div>`;
+    const frame=body.querySelector('.br-frame'),url=body.querySelector('.br-url'),note=body.querySelector('.br-note');
+    const marks=[['Peaches — local site','browser/index.html'],['VFS Homepage','vfs:/home/guest/Documents/homepage.html'],['Wikipedia','https://en.wikipedia.org'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=-0.24%2C51.44%2C0.04%2C51.58'],['example.com','https://example.com'],['Wiktionary','https://en.wiktionary.org']];
+    const HOME_PATH='/home/guest/Documents/homepage.html';
+    const SEED_HOME=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body{background:#0D0D0D;color:#C6C6C6;font-family:'JetBrains Mono',monospace;padding:36px;font-size:13px;line-height:1.8}
+      h1{color:#E5E5E5;font-size:18px;font-weight:500;margin:0 0 4px}h1 span{color:#10B981}
+      p{color:#909090;font-size:11.5px;margin:4px 0 18px}
+      a{display:block;color:#C6C6C6;text-decoration:none;padding:6px 10px;border:1px solid #262626;margin:5px 0;max-width:420px;cursor:pointer;font-size:12.5px}
+      a:hover{border-color:#10B981;color:#E5E5E5}
+      a b{color:#10B981;font-weight:500}
+      .tip{border-left:2px solid #10B981;padding:6px 10px;color:#909090;font-size:11px;max-width:420px;margin-top:16px}
+    </style></head><body>
+      <h1>Goodstuff<span>://</span>home</h1>
+      <p>this page IS a file — /home/guest/Documents/homepage.html</p>
+      <a onclick="parent.postMessage({brnav:'https://en.wikipedia.org/wiki/Main_Page'},'*')"><b>▸</b> Wikipedia — the free encyclopedia</a>
+      <a onclick="parent.postMessage({brnav:'https://www.openstreetmap.org/export/embed.html?bbox=-0.24%2C51.44%2C0.04%2C51.58'},'*')"><b>▸</b> OpenStreetMap — live world map</a>
+      <a onclick="parent.postMessage({brnav:'https://example.com'},'*')"><b>▸</b> example.com — the test page</a>
+      <a onclick="parent.postMessage({brnav:'https://en.wiktionary.org'},'*')"><b>▸</b> Wiktionary — dictionary</a>
+      <div class="tip">EDIT ME — open homepage.html in the Edit app (or Files), save, then hit ⟳ here. Your HTML becomes the browser start page. To make links drive this window: &lt;a onclick="parent.postMessage({brnav:'https://…'},'*')"&gt;…&lt;/a&gt;</div>
+    </body></html>`;
+    const homeRead=()=>{let h=VFS.readFile(HOME_PATH);if(h==null){VFS.writeFile(HOME_PATH,SEED_HOME);h=SEED_HOME;}return h;};
+    let hist=[],hi=-1,cur=null;
+    const btns={back:body.querySelector('.bb'),fwd:body.querySelector('.bf')};
+    const updateBtns=()=>{btns.back.disabled=hi<=0;btns.fwd.disabled=hi>=hist.length-1;};
+    const load=()=>{
+      const u=hist[hi];
+      if(u==null){cur=null;url.value='';url.placeholder='Search Wikipedia or type a URL';frame.srcdoc=homeRead();note.textContent='home — /home/guest/Documents/homepage.html · edit it in the Edit app, then ⟳';}
+      else if(/^vfs:/i.test(u)){cur=u;url.value=u;const p=u.replace(/^vfs:/,'');const c=VFS.readFile(p);
+        frame.removeAttribute('srcdoc');
+        frame.srcdoc=c!=null?c:'<html><body style="background:#0D0D0D;color:#909090;font-family:monospace;padding:30px">VFS file not found: '+p+'</body></html>';
+        note.textContent='VFS file: '+p;}
+      else{cur=u;url.value=u;frame.removeAttribute('srcdoc');frame.src=u;
+        note.textContent='loading… — sites refusing to frame (X-Frame-Options) need the ↗ external button';
+        frame.onload=()=>{if(hist[hi]===u)note.textContent=u;};}
+      updateBtns();
+    };
+    const resolveLocal=u=>{u=(u||'').trim();
+      if(!u||/^https?:\/\//i.test(u)||/^vfs:/i.test(u))return u;
+      if(/\.(html?|md|txt|css|js|png|jpe?g|gif|svg|json)$/i.test(u)){
+        try{return new URL(u,document.baseURI).href;}catch(e){return u;}}
+      return u;};
+    const normalize=v=>{v=(v||'').trim();if(!v)return null;
+      const loc=resolveLocal(v);if(loc!==v)return loc;
+      if(/^https?:\/\//i.test(v))return v;
+      if(/^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(v))return 'https://'+v;
+      return 'https://en.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(v);};
+    const nav=u=>{if(!u)return;u=resolveLocal(u);hist=hist.slice(0,hi+1);hist.push(u);hi++;load();};
+    body.querySelector('.bg').onclick=()=>nav(normalize(url.value));
+    url.addEventListener('keydown',e=>{if(e.key==='Enter')nav(normalize(url.value));});
+    btns.back.onclick=()=>{if(hi>0){hi--;load();}};
+    btns.fwd.onclick=()=>{if(hi<hist.length-1){hi++;load();}};
+    body.querySelector('.br').onclick=()=>load();
+    body.querySelector('.bh').onclick=()=>nav('browser/index.html');
+    body.querySelector('.bx').onclick=()=>{if(cur)window.open(cur,'_blank');else toast('Nothing to open yet','warn');};
+    const onMsg=e=>{if(e.data&&e.data.brnav&&e.source===frame.contentWindow)nav(e.data.brnav);};
+    window.addEventListener('message',onMsg);
+    const mkBar=body.querySelector('.br-marks');
+    marks.forEach(([n,u])=>{const b=el('button','br-mark',esc(n));b.title=u;b.onclick=()=>nav(u);mkBar.appendChild(b);});
+    win.el.querySelector('.t-label').textContent='Browser — browser/index.html';
+    win.onClose=()=>{window.removeEventListener('message',onMsg);return true;};
+    nav(resolveLocal('browser/index.html'));
+  }
+};
+
+/* ============ CALC ============ */
+Apps.calc={
+  id:'calc',title:'Calc',icon:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>',
+  w:320,h:420,
+  mount(body,win){
+    body.innerHTML=`<div class="calc">
+      <div class="calc-disp"><div class="calc-expr"></div><div class="calc-res">0</div></div>
+      <div class="calc-pad"></div>
+    </div>`;
+    const exprEl=body.querySelector('.calc-expr'),resEl=body.querySelector('.calc-res'),pad=body.querySelector('.calc-pad');
+    const keys=['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','±','0','.','='];
+    let cur='0',expr=[],justEval=false;
+    const fmt=n=>{if(!isFinite(n))return 'ERR';let s=(Math.round(n*1e10)/1e10).toString();return s.length>14?n.toExponential(6):s;};
+    const compute=()=>{ // left-to-right evaluation
+      let acc=parseFloat(expr[0]);
+      for(let i=1;i<expr.length;i+=2){const op=expr[i],v=parseFloat(expr[i+1]);
+        if(op==='+')acc+=v;else if(op==='−')acc-=v;else if(op==='×')acc*=v;
+        else if(op==='÷')acc=v===0?Infinity:acc/v;
+        else if(op==='%')acc=v===0?Infinity:acc%v;}
+      return acc;
+    };
+    const render=()=>{exprEl.textContent=expr.join(' ');resEl.textContent=cur;};
+    const press=k=>{
+      if(/^[0-9]$/.test(k)){
+        if(justEval){cur=k;expr=[];justEval=false;}
+        else cur=cur==='0'?k:(cur==='-0'?'-'+k:cur+k);
+        if(cur.length>14)cur=cur.slice(0,14);
+      }
+      else if(k==='.'){
+        if(justEval){cur='0.';expr=[];justEval=false;}
+        else if(!cur.includes('.'))cur+='.';
+      }
+      else if(k==='C'){cur='0';expr=[];justEval=false;}
+      else if(k==='⌫'){if(justEval){cur='0';justEval=false;}else cur=cur.length>1&&cur!=='-0'?cur.slice(0,-1):'0';}
+      else if(k==='±'){cur=cur.startsWith('-')?cur.slice(1)||'0':(cur==='0'?'0':'-'+cur);}
+      else if(k==='='){
+        if(expr.length){expr.push(cur);const r=compute();cur=fmt(r);expr=[];justEval=true;}
+      }
+      else{ // operator
+        if(justEval)justEval=false;
+        expr.push(cur,k);cur='0';
+      }
+      render();
+    };
+    keys.forEach(k=>{
+      const b=el('button','calc-btn'+('÷×−+='.includes(k)?' op':'')+(k==='='?' eq':''));
+      b.textContent=k;b.onclick=()=>press(k);pad.appendChild(b);});
+    const onKey=e=>{
+      if(WM.activeId!==win.id||win.min)return;
+      const map={'/':'÷','*':'×','-':'−','+':'+','%':'%','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':'.','c':'C'};
+      if(/^[0-9]$/.test(e.key))press(e.key);
+      else if(map[e.key]!==undefined){e.preventDefault();press(map[e.key]);}
+    };
+    document.addEventListener('keydown',onKey);
+    win.onClose=()=>{document.removeEventListener('keydown',onKey);return true;};
+    render();
+  }
+};
+
+/* ============ matrix overlay (restored) ============ */
+const Matrix={
+  cv:null,running:false,raf:0,
+  set(on){
+    if(on&&!this.running){this.running=true;this.start();}
+    if(!on&&this.running){this.running=false;cancelAnimationFrame(this.raf);if(this.cv)this.cv.remove();this.cv=null;}
+  },
+  start(){
+    this.cv=document.createElement('canvas');
+    Object.assign(this.cv.style,{position:'fixed',inset:'0',zIndex:'1',pointerEvents:'none',opacity:'.14'});
+    document.body.appendChild(this.cv);
+    const ctx=this.cv.getContext('2d');
+    const fit=()=>{this.cv.width=innerWidth;this.cv.height=innerHeight;};fit();
+    window.addEventListener('resize',fit);
+    let drops=Array.from({length:Math.ceil(innerWidth/14)},()=>Math.random()*-50);
+    const glyphs='アイウエオカキクケコサシスセソ0123456789ABCDEF';
+    const loop=()=>{
+      if(!this.running)return;
+      ctx.fillStyle='#0A0A0A';ctx.fillRect(0,0,this.cv.width,this.cv.height);
+      ctx.font='13px JetBrains Mono,monospace';
+      for(let i=0;i<drops.length;i++){
+        const ch=glyphs[Math.floor(Math.random()*glyphs.length)];
+        ctx.fillStyle='#10B981';
+        ctx.fillText(ch,i*14,drops[i]*14);
+        if(drops[i]*14>this.cv.height&&Math.random()>.975)drops[i]=0;
+        drops[i]+=.55;
+      }
+      this.raf=requestAnimationFrame(loop);
+    };
+    loop();
+  }
+};
+
+/* ============ boot (restored) ============ */
+function boot(){
+  const lines=[
+    ['Goodstuff-OS v2.6 — bios post','dim'],
+    ['[ OK ] Mounting Virtual FS','ok'],
+    ['[ OK ] Initializing Window Manager','ok'],
+    ['[ OK ] Loading Kernel Modules','ok'],
+    ['[ OK ] Starting compositor (gs-comp 2.6.0)','ok'],
+    ['[ OK ] Attaching session: guest@goodstuff','ok'],
+    ['[ .. ] Handing off to desktop','w'],
+  ];
+  const b=$('#boot');let i=0;let finished=false;
+  const finish=()=>{if(finished)return;finished=true;
+    if(b){b.classList.add('done');setTimeout(()=>b.remove(),400);}
+    WM.open('terminal');toast('Welcome to Goodstuff-OS v2.6 — press Ctrl+K');};
+  const step=()=>{
+    if(finished)return;
+    if(i<lines.length){
+      const[c,cls]=lines[i++];
+      b.appendChild(el('div',cls,esc(c)));
+      setTimeout(step,i===1?60:150);
+    } else setTimeout(finish,260);
+  };
+  b.onclick=finish;
+  step();
+}
+
+/* ============ init ============ */
+(function init(){
+  const tc=el('div');tc.id='toasts';document.body.appendChild(tc);
+  const pal=el('div');pal.id='palette';
+  pal.innerHTML=`<input placeholder="Type a command or search…"><div class="pal-list"></div>
+    <div class="pal-foot"><span>↑↓ navigate</span><span>↵ run</span><span>esc close</span></div>`;
+  document.body.appendChild(pal);
+  State.load();
+  applySettings();
+  Topbar.renderWS();
+  Dock.render();
+  boot();
+  // clock
+  Topbar.tickClock();setInterval(()=>Topbar.tickClock(),1000);
+  // palette wiring
+  $('#palette-trigger').onclick=()=>Palette.open();
+  const pin=$('#palette input');
+  pin.addEventListener('input',()=>Palette.render(pin.value));
+  pin.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();Palette.move(1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();Palette.move(-1);}
+    else if(e.key==='Enter'){e.preventDefault();Palette.run();}
+    else if(e.key==='Escape')Palette.close();});
+  $('#palette-overlay').onclick=()=>Palette.close();
+  // desktop context menu
+  $('#desktop').addEventListener('contextmenu',e=>{e.preventDefault();Ctx.open(e.clientX,e.clientY);});
+  document.addEventListener('mousedown',e=>{
+    if(!e.target.closest('#ctx-menu'))Ctx.close();
+    if(!e.target.closest('#palette')&&!e.target.closest('#palette-trigger'))Palette.close();});
+  $('#desktop').addEventListener('mousedown',e=>{if(e.target.id==='desktop'){
+    $('#topbar-title').textContent='Goodstuff-OS v2.6 — workspace '+String(WM.workspace+1).padStart(2,'0');
+    WM.activeId=null;[...WM.wins.values()].forEach(w=>w.el.classList.remove('active'));Dock.render();}});
+  // audio toggle
+  $('#audio-btn').onclick=function(){
+    State.data.settings.audio=!State.data.settings.audio;State.save();
+    this.classList.toggle('off',!State.data.settings.audio);
+    toast('Audio '+(State.data.settings.audio?'on':'off'));
+  };
+  $('#net-btn').onclick=()=>toast('goodstuff-link: connected — 0.0 KB/s (simulated)');
+  // keyboard shortcuts
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();Palette.open();}
+    else if(e.altKey&&e.key==='t'){e.preventDefault();WM.tile();}
+    else if(e.altKey&&e.key.toLowerCase()==='w'&&WM.activeId){e.preventDefault();WM.close(WM.activeId);}
+    else if(e.altKey&&['1','2','3'].includes(e.key)){e.preventDefault();WM.switchWS(+e.key-1);}
+    else if(e.key==='Escape')Ctx.close();
+  });
+  // keep windows in bounds on resize
+  let rto;window.addEventListener('resize',()=>{
+    clearTimeout(rto);rto=setTimeout(()=>{
+      const{w,h}=WM.bounds();
+      for(const win of WM.wins.values()){
+        if(win.max){Object.assign(win,{x:0,y:0,w,h});}
+        else{win.x=Math.min(win.x,Math.max(0,w-100));win.y=Math.min(win.y,Math.max(0,h-40));
+          win.w=Math.min(win.w,w);win.h=Math.min(win.h,h);}
+        WM.applyGeom(win);}
+    },80);});
+  // restore last workspace
+  WM.switchWS(Math.min(2,Math.max(0,State.data.workspace||0)));
+})();
+</script>
+</body>
+</html>
